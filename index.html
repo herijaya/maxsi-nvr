@@ -64,58 +64,60 @@
         </select>
       </label>
       <p id="language-status" role="status"></p>
-      <section id="home-assistant-settings" class="ai-settings-block integration-settings" aria-labelledby="home-assistant-heading" hidden>
-        <h2 id="home-assistant-heading">Home Assistant</h2>
-        <p>Hubungkan integrasi MAXsi NVR dengan satu kunci. Pilih kamera di dashboard Home Assistant memakai nama stream Live atau Rekam.</p>
-        <div class="home-assistant-install-actions">
-          <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=herijaya&amp;repository=maxsi-nvr&amp;category=integration" class="settings-download" target="_blank" rel="noopener noreferrer">Buka di HACS atau Marketplace</a>
-          <a href="/api/settings/home-assistant/integration" class="settings-download" download>Unduh ZIP integrasi</a>
-        </div>
-        <details class="addon-install-guide">
-          <summary>Cara memasang kartu dashboard</summary>
-          <ol>
-            <li>Unduh integrasi MAXsi NVR lewat HACS atau Marketplace. Untuk pemasangan manual, ekstrak ZIP ke folder konfigurasi Home Assistant agar folder custom_components/maxsi_nvr tersedia.</li>
-            <li>Mulai ulang Home Assistant. Buka Settings → Devices &amp; services → Add integration → MAXsi NVR.</li>
-            <li>Isi MAXsi NVR address dengan alamat LAN server NVR yang dapat dijangkau Home Assistant. Isi Integration key dengan kunci dari halaman ini.</li>
-            <li>Di MAXsi NVR, pilih kamera → Bagikan → Live atau Rekam → Salin YAML Home Assistant. Tempel YAML ke kartu Manual di dashboard Home Assistant.</li>
-          </ol>
-          <a href="https://github.com/herijaya/maxsi-nvr#kartu-dashboard-home-assistant" target="_blank" rel="noopener noreferrer">Panduan lengkap Home Assistant</a>
-        </details>
-        <div id="home-assistant-key-panel">
-          <h3>Kunci integrasi Home Assistant</h3>
-          <div class="share-address">
-            <input id="home-assistant-key" type="password" aria-label="Kunci integrasi Home Assistant" autocomplete="off" readonly>
-            <button type="button" id="home-assistant-key-copy" disabled>Salin</button>
+      <div class="settings-integrations">
+        <section id="home-assistant-settings" class="ai-settings-block integration-settings" aria-labelledby="home-assistant-heading" hidden>
+          <h2 id="home-assistant-heading">Home Assistant</h2>
+          <p>Hubungkan integrasi MAXsi NVR dengan satu kunci. Pilih kamera di dashboard Home Assistant memakai nama stream Live atau Rekam.</p>
+          <div class="home-assistant-install-actions">
+            <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=herijaya&amp;repository=maxsi-nvr&amp;category=integration" class="settings-download" target="_blank" rel="noopener noreferrer">Buka di HACS atau Marketplace</a>
+            <a href="/api/settings/home-assistant/integration" class="settings-download" download>Unduh ZIP integrasi</a>
           </div>
-          <div class="home-assistant-key-actions">
-            <button type="button" id="home-assistant-key-create" disabled>Buat kunci</button>
-            <button type="button" id="home-assistant-key-revoke" hidden disabled>Cabut kunci</button>
-          </div>
-          <p id="home-assistant-key-status" role="status"></p>
           <details class="addon-install-guide">
-            <summary>Nama stream untuk kartu</summary>
-            <ul id="home-assistant-streams"></ul>
+            <summary>Cara memasang kartu dashboard</summary>
+            <ol>
+              <li>Unduh integrasi MAXsi NVR lewat HACS atau Marketplace. Untuk pemasangan manual, ekstrak ZIP ke folder konfigurasi Home Assistant agar folder custom_components/maxsi_nvr tersedia.</li>
+              <li>Mulai ulang Home Assistant. Buka Settings → Devices &amp; services → Add integration → MAXsi NVR.</li>
+              <li>Isi MAXsi NVR address dengan alamat LAN server NVR yang dapat dijangkau Home Assistant. Isi Integration key dengan kunci dari halaman ini.</li>
+              <li>Di MAXsi NVR, pilih kamera → Bagikan → Live atau Rekam → Salin YAML Home Assistant. Tempel YAML ke kartu Manual di dashboard Home Assistant.</li>
+            </ol>
+            <a href="https://github.com/herijaya/maxsi-nvr#kartu-dashboard-home-assistant" target="_blank" rel="noopener noreferrer">Panduan lengkap Home Assistant</a>
           </details>
-        </div>
-      </section>
-      <section id="telegram-settings" class="ai-settings-block" aria-labelledby="telegram-heading" hidden>
-        <h2 id="telegram-heading">Notifikasi Telegram</h2>
-        <p>Buka chat dengan bot terlebih dahulu. Pesan uji memakai pengaturan yang sudah disimpan.</p>
-        <form id="telegram-form" autocomplete="off">
-          <fieldset disabled>
-            <label class="ai-check"><input type="checkbox" name="enabled"> Aktifkan notifikasi Telegram</label>
-            <label class="ai-check"><input type="checkbox" name="offline"> Kamera offline</label>
-            <label class="ai-check"><input type="checkbox" name="detection"> Hasil deteksi AI</label>
-            <label class="telegram-field">Token bot <input type="password" name="bot_token" autocomplete="new-password" maxlength="121"></label>
-            <label class="telegram-field">Chat ID <input name="chat_id" spellcheck="false" maxlength="33" placeholder="123456789"></label>
-            <div class="telegram-actions">
-              <button type="submit" class="primary">Simpan</button>
-              <button type="button" id="telegram-test">Kirim pesan uji</button>
+          <div id="home-assistant-key-panel">
+            <h3>Kunci integrasi Home Assistant</h3>
+            <div class="share-address">
+              <input id="home-assistant-key" type="password" aria-label="Kunci integrasi Home Assistant" autocomplete="off" readonly>
+              <button type="button" id="home-assistant-key-copy" disabled>Salin</button>
             </div>
-          </fieldset>
-          <p id="telegram-status" role="status"></p>
-        </form>
-      </section>
+            <div class="home-assistant-key-actions">
+              <button type="button" id="home-assistant-key-create" disabled>Buat kunci</button>
+              <button type="button" id="home-assistant-key-revoke" hidden disabled>Cabut kunci</button>
+            </div>
+            <p id="home-assistant-key-status" role="status"></p>
+            <details class="addon-install-guide">
+              <summary>Nama stream untuk kartu</summary>
+              <ul id="home-assistant-streams"></ul>
+            </details>
+          </div>
+        </section>
+        <section id="telegram-settings" class="ai-settings-block" aria-labelledby="telegram-heading" hidden>
+          <h2 id="telegram-heading">Notifikasi Telegram</h2>
+          <p>Buka chat dengan bot terlebih dahulu. Pesan uji memakai pengaturan yang sudah disimpan.</p>
+          <form id="telegram-form" autocomplete="off">
+            <fieldset disabled>
+              <label class="ai-check"><input type="checkbox" name="enabled"> Aktifkan notifikasi Telegram</label>
+              <label class="ai-check"><input type="checkbox" name="offline"> Kamera offline</label>
+              <label class="ai-check"><input type="checkbox" name="detection"> Hasil deteksi AI</label>
+              <label class="telegram-field">Token bot <input type="password" name="bot_token" autocomplete="new-password" maxlength="121"></label>
+              <label class="telegram-field">Chat ID <input name="chat_id" spellcheck="false" maxlength="33" placeholder="123456789"></label>
+              <div class="telegram-actions">
+                <button type="submit" class="primary">Simpan</button>
+                <button type="button" id="telegram-test">Kirim pesan uji</button>
+              </div>
+            </fieldset>
+            <p id="telegram-status" role="status"></p>
+          </form>
+        </section>
+      </div>
     </section>
     <section id="storage-panel" class="panel" aria-labelledby="storage-heading" hidden>
       <div class="section-heading">

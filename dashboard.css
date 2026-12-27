@@ -657,8 +657,14 @@ dialog :is(p, select, .camera-actions) { margin-top: 10px; }
 .ai-schedule-clock select:disabled { opacity: .55; }
 .ai-schedule-clock span { color: var(--muted); }
 
-#telegram-settings { max-width: 520px; }
-.integration-settings { max-width: 520px; margin-bottom: 12px; }
+.settings-integrations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 16px;
+  max-width: 1080px;
+  margin-top: 16px;
+}
 .integration-settings h3 { margin: 0 0 12px; font-size: .9rem; }
 .home-assistant-install-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .home-assistant-key-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
