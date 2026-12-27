@@ -548,7 +548,7 @@ func (a *application) shareCamera(w http.ResponseWriter, id string, access userA
 	}
 	record := relay.shareLinks(address, id, "record", recordGrant.key)
 	for _, camera := range a.rec.homeAssistantCameras() {
-		if camera.id == id {
+		if camera.ID == id {
 			live.HomeAssistantStream, record.HomeAssistantStream = camera.Live, camera.Record
 			break
 		}

@@ -16,10 +16,12 @@ from .streams import STREAM_NAME, parse_origin, parse_streams
 MAX_SDP = 64 * 1024
 MAX_PLAYLIST = 1024 * 1024
 SEGMENT = re.compile(r"seg-[0-9]+\.m4s")
+DETECTION_ID = re.compile(r"[0-9a-f]{32}")
+DETECTION_FILTERS = ("camera", "class", "from", "until", "before", "before_id")
 PLAYLIST_QUERY = re.compile(rb'(init\.mp4|seg-[0-9]+\.m4s)\?[^"\r\n]*')
 PRIVATE_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 CARD_URL = f"{ASSETS_URL}/maxsi-nvr-card.js"
-CARD_RESOURCE = f"{CARD_URL}?v=0.2.4"
+CARD_RESOURCE = f"{CARD_URL}?v=0.2.5"
 
 
 async def async_setup(hass, _config):
@@ -29,6 +31,7 @@ async def async_setup(hass, _config):
         [StaticPathConfig(ASSETS_URL, str(assets), False)]
     )
     hass.http.register_view(MaxsiMediaView(hass))
+    hass.http.register_view(MaxsiDetectionView(hass))
     return True
 
 
@@ -80,6 +83,71 @@ def failure(status, message, extra=None):
     )
 
 
+async def stream_response(request, upstream, headers):
+    """Relay an existing media response without retaining it on Home Assistant."""
+    if upstream.status == 204:
+        return web.Response(status=204, headers=PRIVATE_HEADERS)
+    response = web.StreamResponse(status=upstream.status, headers=headers)
+    await response.prepare(request)
+    try:
+        async for chunk in upstream.content.iter_chunked(64 * 1024):
+            await response.write(chunk)
+    except (ClientError, TimeoutError, ConnectionError):
+        response.force_close()
+    return response
+
+
+class MaxsiDetectionView(HomeAssistantView):
+    """Read detection history and its saved snapshots through Home Assistant."""
+
+    url = "/api/maxsi_nvr/detections"
+    extra_urls = ["/api/maxsi_nvr/detections/cameras", "/api/maxsi_nvr/detections/{event}/image"]
+    name = "api:maxsi_nvr:detections"
+    requires_auth = True
+
+    def __init__(self, hass):
+        self.hass = hass
+
+    async def get(self, request, event=None):
+        settings = self.hass.data.get(DOMAIN)
+        if not settings or not settings[1]:
+            return failure(503, "Configure MAXsi NVR with its integration key to view detections.")
+        origin, key, _ = settings
+        query = {}
+        path = "/api/home-assistant/detections"
+        if event is not None:
+            if not DETECTION_ID.fullmatch(event):
+                return failure(404, "Detection not found.")
+            path += f"/{event}/image"
+        elif request.path.endswith("/cameras"):
+            path = NVR_STREAMS_PATH
+        else:
+            query = {name: request.query[name] for name in DETECTION_FILTERS if name in request.query}
+            if any(len(value) > 128 for value in query.values()):
+                return failure(400, "Detection filter is invalid.")
+            query["limit"] = "12"
+        client = async_get_clientsession(self.hass)
+        try:
+            async with client.get(
+                origin.with_path(path).with_query(query),
+                headers={"Authorization": f"Bearer {key}"},
+                allow_redirects=False,
+                timeout=ClientTimeout(total=12),
+            ) as upstream:
+                if upstream.status == 404:
+                    return failure(404, "Detection data or snapshot is unavailable.")
+                if upstream.status != 200:
+                    return failure(502, "MAXsi NVR could not return the detection history.")
+                content_type = "image/jpeg" if event is not None else "application/json"
+                if upstream.content_type != content_type:
+                    return failure(502, "MAXsi NVR returned an unexpected response.")
+                return await stream_response(
+                    request, upstream, PRIVATE_HEADERS | {"Content-Type": content_type}
+                )
+        except (ClientError, TimeoutError, ValueError):
+            return failure(502, "Could not connect to MAXsi NVR.")
+
+
 class MaxsiMediaView(HomeAssistantView):
     """Proxy named streams for authenticated Home Assistant users."""
 
@@ -116,7 +184,7 @@ class MaxsiMediaView(HomeAssistantView):
             body = bytes(offer)
             headers = {"Content-Type": "application/sdp"}
         elif request.method == "GET" and (
-            resource in ("index.m3u8", "init.mp4") or SEGMENT.fullmatch(resource)
+            resource in ("index.m3u8", "init.mp4", "frame.jpg") or SEGMENT.fullmatch(resource)
         ):
             body = None
             headers = {}
@@ -128,7 +196,7 @@ class MaxsiMediaView(HomeAssistantView):
             headers["Authorization"] = f"Bearer {key}"
         else:
             stream = streams.get(name)
-            if stream is None:
+            if stream is None or resource == "frame.jpg":
                 return failure(404, "Stream name is missing from MAXsi NVR settings.")
             upstream_url = stream.media_url(origin, resource)
         client = async_get_clientsession(self.hass)
@@ -167,14 +235,7 @@ class MaxsiMediaView(HomeAssistantView):
                 return web.Response(
                     body=bytes(content), status=upstream.status, headers=response_headers
                 )
-            response = web.StreamResponse(status=upstream.status, headers=response_headers)
-            await response.prepare(request)
-            try:
-                async for chunk in upstream.content.iter_chunked(64 * 1024):
-                    await response.write(chunk)
-            except (ClientError, TimeoutError, ConnectionError):
-                response.force_close()
-            return response
+            return await stream_response(request, upstream, response_headers)
 
     async def _upstream_error(self, upstream):
         status = upstream.status

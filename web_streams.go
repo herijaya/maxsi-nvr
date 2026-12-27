@@ -356,7 +356,7 @@ func (a *application) handleWebStream(w http.ResponseWriter, r *http.Request, se
 		authorize = func() bool { return homeAssistant == a.web.homeAssistantConfig() }
 	}
 	switch {
-	case embedded && mode == "frame.jpg" && r.Method == http.MethodGet:
+	case (embedded || integration != nil) && selected == "live" && mode == "frame.jpg" && r.Method == http.MethodGet:
 		a.serveEmbeddedJPEG(w, id, source)
 	case kind == "stream" && mode == "whep" && r.Method == http.MethodPost:
 		a.web.rtc.offer(ctx, w, r, source, authorize)

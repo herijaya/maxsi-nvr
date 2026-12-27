@@ -288,12 +288,28 @@ func (m *aiManager) eventAccess(event aiEvent, access userAccess) bool {
 }
 
 func (m *aiManager) eventHistory(w http.ResponseWriter, r *http.Request, access userAccess) {
-	before, _ := strconv.ParseInt(r.URL.Query().Get("before"), 10, 64)
-	beforeID := r.URL.Query().Get("before_id")
+	query := r.URL.Query()
+	before, _ := strconv.ParseInt(query.Get("before"), 10, 64)
+	beforeID := query.Get("before_id")
 	if before <= 0 || !aiEventID.MatchString(beforeID) {
 		before, beforeID = time.Now().Unix()+1, ""
 	}
-	camera := r.URL.Query().Get("camera")
+	camera := query.Get("camera")
+	limit, _ := strconv.Atoi(query.Get("limit"))
+	if limit < 1 || limit > 40 {
+		limit = 40
+	}
+	class := -1
+	if value := query.Get("class"); value != "" {
+		parsed, err := strconv.Atoi(value)
+		if _, ok := aiClasses[parsed]; err != nil || !ok {
+			sendJSON(w, 400, map[string]string{"error": "Kelas deteksi tidak tersedia"})
+			return
+		}
+		class = parsed
+	}
+	from, _ := strconv.ParseInt(query.Get("from"), 10, 64)
+	until, _ := strconv.ParseInt(query.Get("until"), 10, 64)
 	// Apply both the recorded and current group ACL before limiting the result set.
 	groups := []string{}
 	allowedCameras := []string{}
@@ -311,9 +327,10 @@ func (m *aiManager) eventHistory(w http.ResponseWriter, r *http.Request, access 
 	cameraData, _ := json.Marshal(allowedCameras)
 	rows, err := m.store.db.QueryContext(r.Context(), "SELECT "+aiEventColumns+` FROM ai_events
 		WHERE expires>? AND (created<? OR (created=? AND id<?)) AND (?='' OR camera=?)
+		  AND (?=-1 OR class=?) AND created>=? AND (?=0 OR created<?)
 		  AND (? OR (group_id IN (SELECT value FROM json_each(?)) AND camera IN (SELECT value FROM json_each(?))))
-		ORDER BY created DESC,id DESC LIMIT 41`, time.Now().Unix(), before, before, beforeID, camera, camera,
-		access.Superadmin, string(groupData), string(cameraData))
+		ORDER BY created DESC,id DESC LIMIT ?`, time.Now().Unix(), before, before, beforeID, camera, camera,
+		class, class, from, until, until, access.Superadmin, string(groupData), string(cameraData), limit+1)
 	if err != nil {
 		sendJSON(w, 500, map[string]string{"error": "Riwayat deteksi tidak dapat dibuka"})
 		return
@@ -332,7 +349,7 @@ func (m *aiManager) eventHistory(w http.ResponseWriter, r *http.Request, access 
 		sendJSON(w, 500, map[string]string{"error": "Riwayat deteksi tidak dapat dibuka"})
 		return
 	}
-	sendJSON(w, 200, map[string]any{"events": result[:min(40, len(result))], "more": len(result) > 40})
+	sendJSON(w, 200, map[string]any{"events": result[:min(limit, len(result))], "more": len(result) > limit})
 }
 
 func (m *aiManager) eventImage(w http.ResponseWriter, r *http.Request, id string, access userAccess) {

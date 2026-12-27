@@ -1,4 +1,5 @@
 import { playLiveStream } from "./player.js?v=0.2.2";
+import "./detections.js?v=0.2.5";
 
 const modes = { "webrtc,mse": "auto", webrtc: "webrtc", mse: "mse" };
 const overlayDuration = 3200;
@@ -10,8 +11,9 @@ class MaxsiNvrCard extends HTMLElement {
       <style>
         ha-card { display: block; overflow: hidden; border: 0; border-radius: 9px;
           background: transparent; box-shadow: none; }
-        .picture { position: relative; background: #070b10; aspect-ratio: 16 / 9; }
-        video { display: block; width: 100%; height: 100%; object-fit: contain; }
+        .picture { position: relative; aspect-ratio: 16 / 9; }
+        video, img { display: block; width: 100%; height: 100%; object-fit: contain; }
+        [hidden] { display: none !important; }
         header { position: absolute; inset: 8px 8px auto; display: flex;
           justify-content: space-between; align-items: flex-start; gap: 6px;
           opacity: 0; pointer-events: none; transition: opacity .18s ease; }
@@ -35,6 +37,7 @@ class MaxsiNvrCard extends HTMLElement {
       <ha-card>
         <div class="picture">
           <video controls muted playsinline aria-label="MAXsi NVR video"></video>
+          <img hidden tabindex="0" alt="">
           <header><span></span><output></output></header>
           <p class="status" role="status"></p>
         </div>
@@ -46,6 +49,7 @@ class MaxsiNvrCard extends HTMLElement {
       if (event.pointerType === "touch") this._showOverlay();
     });
     this._video = this.shadowRoot.querySelector("video");
+    this._image = this.shadowRoot.querySelector("img");
     this._status = this.shadowRoot.querySelector(".status");
     this._onVisibility = () => this._syncPlayback();
     this._observer = new IntersectionObserver(([entry]) => {
@@ -67,6 +71,7 @@ class MaxsiNvrCard extends HTMLElement {
     this._stream = stream;
     this._mode = modes[mode];
     this._title.textContent = config.title || stream;
+    this._image.alt = this._title.textContent;
     this._syncPlayback();
   }
 
@@ -106,6 +111,66 @@ class MaxsiNvrCard extends HTMLElement {
     this._modeLabel.textContent = "";
   }
 
+  _showMode(label) {
+    if (this._modeLabel.textContent !== label) this._showOverlay();
+    this._modeLabel.textContent = label;
+  }
+
+  _handleFailure(error) {
+    this._modeLabel.textContent = "";
+    this._status.textContent = error.message;
+    if (error.liveRetry?.retry_in > 0 && !error.liveRetry.stopped) {
+      this._retry = setTimeout(() => {
+        this._stopPlayback();
+        this._syncPlayback();
+      }, error.liveRetry.retry_in * 1000);
+    }
+    return true;
+  }
+
+  _startJPEG(fetchStream, originalError) {
+    this._stop?.();
+    this._video.hidden = true;
+    this._status.textContent = "Loading preview…";
+    const controller = new AbortController();
+    const {signal} = controller;
+    let url;
+    this._stop = () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+      this._image.removeAttribute("src");
+      this._image.hidden = true;
+      this._video.hidden = false;
+    };
+    (async () => {
+      let deadline = performance.now() + 18000;
+      while (!signal.aborted) {
+        const response = await fetchStream("frame.jpg", {signal});
+        if (response.status === 200) {
+          const image = await response.blob();
+          signal.throwIfAborted();
+          if (url) URL.revokeObjectURL(url);
+          url = URL.createObjectURL(image);
+          this._image.src = url;
+          this._image.hidden = false;
+          this._status.textContent = "";
+          this._showMode("JPEG");
+          deadline = performance.now() + 18000;
+        } else if (response.status !== 204 || performance.now() > deadline) {
+          const state = await response.json().catch(() => ({}));
+          throw Object.assign(new Error(state.error || originalError.message), {
+            liveRetry: state.live_retry ? state : undefined
+          });
+        }
+        await new Promise(resolve => setTimeout(resolve, 350));
+      }
+    })().catch(error => {
+      if (signal.aborted) return;
+      this._stop?.();
+      this._handleFailure(error);
+    });
+  }
+
   _syncPlayback() {
     if (!this.isConnected || !this._visible || document.hidden) {
       this._stopPlayback();
@@ -115,30 +180,26 @@ class MaxsiNvrCard extends HTMLElement {
     this._showOverlay();
     let protocol;
     const endpoint = "/api/maxsi_nvr/stream/" + encodeURIComponent(this._stream) + "/";
+    const fetchStream = (resource, options) => this._hass.fetchWithAuth(
+      endpoint + resource.split("?", 1)[0],
+      // Home Assistant adds Authorization by assigning a property to headers.
+      {...options, headers: Object.fromEntries(new Headers(options.headers))}
+    );
     this._stop = playLiveStream(this._video, this._status, {
       id: this._stream,
       mode: this._mode,
       mseTimeout: 18000,
-      fetchStream: (resource, options) => this._hass.fetchWithAuth(
-        endpoint + resource.split("?", 1)[0],
-        // Home Assistant adds Authorization by assigning a property to headers.
-        {...options, headers: Object.fromEntries(options.headers)}
-      ),
+      fetchStream,
       onMode: mode => { protocol = mode; },
-      onPlaying: () => {
-        this._modeLabel.textContent = protocol === "webrtc" ? "RTC" : "MSE";
-        this._showOverlay();
-      },
+      onPlaying: () => this._showMode(protocol === "webrtc" ? "RTC" : "MSE"),
       onFailure: error => {
-        this._modeLabel.textContent = "";
-        this._status.textContent = error.message;
-        if (error.liveRetry?.retry_in > 0 && !error.liveRetry.stopped) {
-          this._retry = setTimeout(() => {
-            this._stopPlayback();
-            this._syncPlayback();
-          }, error.liveRetry.retry_in * 1000);
+        if (this._mode === "auto" && this._stream.endsWith("_live") &&
+            !error.liveRetry && ![401, 403, 404, 409].includes(error.status)) {
+          this._modeLabel.textContent = "";
+          this._startJPEG(fetchStream, error);
+          return true;
         }
-        return true;
+        return this._handleFailure(error);
       }
     });
   }

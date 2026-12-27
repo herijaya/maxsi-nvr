@@ -27,7 +27,7 @@ var homeAssistantAddon embed.FS
 
 //go:embed custom_components/maxsi_nvr/__init__.py custom_components/maxsi_nvr/config_flow.py custom_components/maxsi_nvr/const.py custom_components/maxsi_nvr/streams.py
 //go:embed custom_components/maxsi_nvr/manifest.json custom_components/maxsi_nvr/strings.json custom_components/maxsi_nvr/translations/en.json
-//go:embed custom_components/maxsi_nvr/frontend/maxsi-nvr-card.js custom_components/maxsi_nvr/frontend/player.js custom_components/maxsi_nvr/brand/icon.png
+//go:embed custom_components/maxsi_nvr/frontend/maxsi-nvr-card.js custom_components/maxsi_nvr/frontend/player.js custom_components/maxsi_nvr/frontend/detections.js custom_components/maxsi_nvr/brand/icon.png
 var homeAssistantIntegration embed.FS
 
 func downloadHomeAssistantAddon(w http.ResponseWriter) {
@@ -60,12 +60,13 @@ var originHostname = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.-]*$`)
 var aliasSeparators = regexp.MustCompile(`[^a-z0-9_-]+`)
 
 const haStreamPath = "/api/home-assistant/streams"
+const haDetectionPath = "/api/home-assistant/detections"
 
 type homeAssistantCamera struct {
 	Label  string `json:"label"`
 	Live   string `json:"live"`
 	Record string `json:"record"`
-	id     string
+	ID     string `json:"id"`
 }
 
 func (r *recorder) homeAssistantCameras() []homeAssistantCamera {
@@ -76,13 +77,13 @@ func (r *recorder) homeAssistantCameras() []homeAssistantCamera {
 	for _, c := range r.cameras {
 		name := strings.Trim(aliasSeparators.ReplaceAllString(strings.ToLower(c.Label), "_"), "_-")
 		aliases[name]++
-		cameras = append(cameras, homeAssistantCamera{Label: c.Label, Live: name, id: c.ID})
+		cameras = append(cameras, homeAssistantCamera{Label: c.Label, Live: name, ID: c.ID})
 	}
 	for i := range cameras {
 		c := &cameras[i]
 		name := c.Live
-		if !identifier.MatchString(name) || aliases[name] > 1 || (r.byID[name] != nil && name != c.id) {
-			name = c.id
+		if !identifier.MatchString(name) || aliases[name] > 1 || (r.byID[name] != nil && name != c.ID) {
+			name = c.ID
 		}
 		c.Live, c.Record = name+"_live", name+"_record"
 	}
@@ -136,7 +137,9 @@ func (a *application) manageHomeAssistantKey(w http.ResponseWriter, r *http.Requ
 func (a *application) handleHomeAssistantRelay(w http.ResponseWriter, r *http.Request) bool {
 	isList := r.URL.Path == haStreamPath
 	rest, isMedia := strings.CutPrefix(r.URL.Path, haStreamPath+"/")
-	if !isList && !isMedia {
+	detection, isDetectionImage := strings.CutPrefix(r.URL.Path, haDetectionPath+"/")
+	isDetectionList := r.URL.Path == haDetectionPath
+	if !isList && !isMedia && !isDetectionList && !isDetectionImage {
 		return false
 	}
 	if a.web == nil || a.rec == nil || a.rec.relay == nil {
@@ -155,21 +158,41 @@ func (a *application) handleHomeAssistantRelay(w http.ResponseWriter, r *http.Re
 		sendJSON(w, http.StatusOK, map[string]any{"cameras": a.rec.homeAssistantCameras()})
 		return true
 	}
+	if isDetectionList || isDetectionImage {
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return true
+		}
+		if a.ai == nil {
+			sendJSON(w, 503, map[string]string{"error": "Deteksi AI belum tersedia"})
+			return true
+		}
+		access := userAccess{Superadmin: true}
+		w.Header().Set("Cache-Control", "no-store")
+		if isDetectionList {
+			a.ai.eventHistory(w, r, access)
+		} else if id, ok := strings.CutSuffix(detection, "/image"); ok && aiEventID.MatchString(id) {
+			a.ai.eventImage(w, r, id, access)
+		} else {
+			http.NotFound(w, r)
+		}
+		return true
+	}
 	name, resource, split := strings.Cut(rest, "/")
 	if split && ((r.Method == http.MethodPost && resource == "whep") ||
-		(r.Method == http.MethodGet && (resource == "index.m3u8" || resource == "init.mp4" || hlsSegmentName.MatchString(resource)))) {
+		(r.Method == http.MethodGet && (resource == "index.m3u8" || resource == "init.mp4" || resource == "frame.jpg" || hlsSegmentName.MatchString(resource)))) {
 		for _, c := range a.rec.homeAssistantCameras() {
 			source := ""
 			switch name {
-			case c.Live, c.id + "_live":
+			case c.Live, c.ID + "_live":
 				source = "live"
-			case c.Record, c.id + "_record":
+			case c.Record, c.ID + "_record":
 				source = "record"
 			default:
 				continue
 			}
 			request := r.Clone(r.Context())
-			request.URL.Path = "/stream/" + c.id + "/" + resource
+			request.URL.Path = "/stream/" + c.ID + "/" + resource
 			request.URL.RawPath = ""
 			request.URL.RawQuery = url.Values{"source": {source}}.Encode()
 			return a.handleWebStream(w, request, "", session{}, grant.ctx)
