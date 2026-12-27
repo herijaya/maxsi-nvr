@@ -59,9 +59,12 @@ class MaxsiNvrLiveAll extends HTMLElement {
           .tiles:is([data-count="3"], [data-count="4"], [data-count="5"], [data-count="6"]) .featured { grid-row: span 1; }
         }
         @media (max-width: 767px), (hover: none) and (pointer: coarse) {
-          .tiles[data-count] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; }
+          .tiles[data-count] {
+            grid-template-columns: minmax(0, 1fr); grid-template-rows: none;
+            grid-auto-rows: min(56.25cqi, 72dvh); align-content: start; gap: 8px;
+          }
           .tiles .tile, .tiles .tile.featured {
-            grid-column: auto; grid-row: auto; order: 0; aspect-ratio: 16 / 9; max-height: 72dvh;
+            grid-column: auto; grid-row: auto; order: 0; min-height: 0;
           }
           .tiles .promote { display: none; }
         }
