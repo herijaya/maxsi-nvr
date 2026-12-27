@@ -119,8 +119,8 @@ Klik **Ganti kunci web** untuk mencabut tautan WebRTC, MSE, dan HLS lama dari su
 Menu **Settings → Apps → MAXsi NVR** adalah halaman add-on panel sidebar. Untuk memasang kartu dashboard, mulai dari HACS atau Marketplace.
 
 1. Buka badge HACS di atas, atau tambahkan `https://github.com/herijaya/maxsi-nvr` di **HACS → ⋮ → Custom repositories** sebagai **Integration**. Di Home Assistant 2026.11 ke atas, gunakan **Settings → Marketplace**. Klik **Download** untuk **MAXsi NVR**. Untuk pemasangan manual, salin `custom_components/maxsi_nvr/` ke folder konfigurasi Home Assistant sampai `/config/custom_components/maxsi_nvr/manifest.json` tersedia.
-2. Mulai ulang Home Assistant. Buka **Settings → Devices & services → Add integration → MAXsi NVR**, atau [buka formulir konfigurasi MAXsi NVR](https://my.home-assistant.io/redirect/config_flow_start/?domain=maxsi_nvr). Isi alamat LAN NVR di **MAXsi NVR address**. Jika NVR hanya mendengarkan di loopback, jalankan `compose.ha-backend.yaml` dengan `CCTV_HA_BIND` berisi alamat LAN NVR dan port `49180`, serta `CCTV_HA_CLIENT` berisi IP Home Assistant.
-3. Di **Named streams**, masukkan pemetaan nama ke tautan lengkap **WebRTC** dari **Bagikan**. Pilih **Live** atau **Rekam** saat menyalin tautan. Contohnya `maxsics_live: "TAUTAN_WEBRTC_LIVE"` dan `maxsics_record: "TAUTAN_WEBRTC_REKAM"`. Nama itu bisa dipakai ulang di beberapa kartu.
+2. Di MAXsi NVR, buka **Pengaturan → Home Assistant → Kunci integrasi Home Assistant**, klik **Buat kunci**, lalu **Salin**.
+3. Mulai ulang Home Assistant. Buka **Settings → Devices & services → Add integration → MAXsi NVR** atau [buka formulir konfigurasi MAXsi NVR](https://my.home-assistant.io/redirect/config_flow_start/?domain=maxsi_nvr). Isi alamat LAN NVR dan kunci integrasi. Untuk integrasi yang sudah terpasang, buka **Configure**. Jika NVR hanya mendengarkan di loopback, jalankan `compose.ha-backend.yaml` dengan `CCTV_HA_BIND` berisi alamat LAN NVR dan port `49180`, serta `CCTV_HA_CLIENT` berisi IP Home Assistant.
 4. Di dashboard Home Assistant, buka mode edit, tambah kartu **Manual**, lalu masukkan YAML berikut.
 
 ```yaml
@@ -129,7 +129,7 @@ stream: maxsics_live
 mode: webrtc,mse
 ```
 
-Gunakan `mode: webrtc` atau `mode: mse` untuk memilih satu protokol. Kartu memakai relay MAXsi dengan autentikasi Home Assistant dan tersedia untuk administrator. Tautan bertanda tangan disimpan di setelan integrasi. Jika resource dashboard dikelola lewat YAML, tambahkan `/maxsi_nvr/maxsi-nvr-card.js` sebagai resource bertipe `module`.
+Lihat nama Live dan Rekam di **Pengaturan → Home Assistant → Nama stream untuk kartu**. Gunakan `mode: webrtc` atau `mode: mse` untuk memilih satu protokol. Kartu memakai relay MAXsi dan tersedia untuk administrator Home Assistant. Kunci tersimpan di pengaturan integrasi. Jika resource dashboard dikelola lewat YAML, tambahkan `/maxsi_nvr/maxsi-nvr-card.js` sebagai resource bertipe `module`.
 
 [Add-on panel sidebar MAXsi NVR](home-assistant-addon/maxsi_nvr/DOCS.md) juga tersedia untuk instalasi yang memakai Ingress.
 

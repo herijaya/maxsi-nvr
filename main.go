@@ -239,8 +239,11 @@ func (a *application) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sendFile(w, 200, "text/javascript; charset=utf-8", localeJS)
 		return
 	}
+	if a.handleHomeAssistantRelay(w, r) {
+		return
+	}
 	id, current := a.session(r)
-	if a.handleWebStream(w, r, id, current) {
+	if a.handleWebStream(w, r, id, current, nil) {
 		return
 	}
 	if r.Method == http.MethodGet && isDashboardPath(r.URL.Path) {
@@ -265,6 +268,14 @@ func (a *application) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodGet && r.URL.Path == "/api/settings/home-assistant/addon" && current.access.Superadmin {
 		downloadHomeAssistantAddon(w)
+		return
+	}
+	if r.URL.Path == "/api/settings/home-assistant/key" && current.access.Superadmin {
+		if r.Method != http.MethodGet && !sessionTokenMatches(r, current) {
+			sendJSON(w, 403, map[string]string{"error": "Muat ulang dashboard lalu coba lagi"})
+			return
+		}
+		a.manageHomeAssistantKey(w, r)
 		return
 	}
 	if a.telegram != nil && current.access.Superadmin {

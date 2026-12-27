@@ -57,6 +57,7 @@ type webStreams struct {
 	hls           map[string]*hlsOutput
 	keys          map[string]webShareGrant
 	homeAssistant homeAssistantSettings
+	haGrant       webShareGrant
 }
 
 type webShareGrant struct {
@@ -72,6 +73,13 @@ func newWebStreams(ctx context.Context, rtc *webRTCServer, store *cameraStore) (
 		return nil, err
 	}
 	streams.homeAssistant = cfg
+	key, err := store.loadHomeAssistantKey(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if key != "" {
+		streams.haGrant = streams.newGrant(key)
+	}
 	rows, err := store.db.QueryContext(ctx, "SELECT route, share_key FROM web_share_keys")
 	if err != nil {
 		return nil, err
@@ -99,10 +107,14 @@ func (s *webStreams) assignGrant(route, key string) webShareGrant {
 	if old, ok := s.keys[route]; ok {
 		old.cancel()
 	}
-	ctx, cancel := context.WithCancel(s.ctx)
-	grant := webShareGrant{key, ctx, cancel}
+	grant := s.newGrant(key)
 	s.keys[route] = grant
 	return grant
+}
+
+func (s *webStreams) newGrant(key string) webShareGrant {
+	ctx, cancel := context.WithCancel(s.ctx)
+	return webShareGrant{key, ctx, cancel}
 }
 
 func (s *webStreams) grant(route, fallback string) webShareGrant {
@@ -235,7 +247,7 @@ func (s *webStreams) stop(id string) {
 	}
 }
 
-func (a *application) handleWebStream(w http.ResponseWriter, r *http.Request, sessionID string, current session) bool {
+func (a *application) handleWebStream(w http.ResponseWriter, r *http.Request, sessionID string, current session, integration context.Context) bool {
 	if r.Method == http.MethodGet && r.URL.Path == "/watch.js" {
 		sendFile(w, 200, "text/javascript; charset=utf-8", watchJS)
 		return true
@@ -283,7 +295,10 @@ func (a *application) handleWebStream(w http.ResponseWriter, r *http.Request, se
 	}
 	ctx, streamQuery := a.web.ctx, ""
 	var authorize func() bool
-	if kind == "stream" && selected == "live" && !query.Has("key") && sessionID != "" {
+	if integration != nil {
+		ctx = integration
+		authorize = func() bool { return integration.Err() == nil }
+	} else if kind == "stream" && selected == "live" && !query.Has("key") && sessionID != "" {
 		if mode == "whep" && r.Method == http.MethodPost {
 			if current.token == "" || !sessionTokenMatches(r, current) {
 				sendJSON(w, 403, map[string]string{"error": "Muat ulang dashboard lalu coba lagi"})

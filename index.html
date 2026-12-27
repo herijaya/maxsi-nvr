@@ -66,6 +66,22 @@
       <p id="language-status" role="status"></p>
       <section id="home-assistant-settings" class="ai-settings-block integration-settings" aria-labelledby="home-assistant-heading" hidden>
         <h2 id="home-assistant-heading">Home Assistant</h2>
+        <div id="home-assistant-key-panel">
+          <h3>Kunci integrasi Home Assistant</h3>
+          <div class="share-address">
+            <input id="home-assistant-key" type="password" aria-label="Kunci integrasi Home Assistant" autocomplete="off" readonly>
+            <button type="button" id="home-assistant-key-copy" disabled>Salin</button>
+          </div>
+          <div class="home-assistant-key-actions">
+            <button type="button" id="home-assistant-key-create" disabled>Buat kunci</button>
+            <button type="button" id="home-assistant-key-revoke" hidden disabled>Cabut kunci</button>
+          </div>
+          <p id="home-assistant-key-status" role="status"></p>
+          <details class="addon-install-guide">
+            <summary>Nama stream untuk kartu</summary>
+            <ul id="home-assistant-streams"></ul>
+          </details>
+        </div>
         <a href="/api/settings/home-assistant/addon" class="settings-download" download>Unduh add-on MAXsi NVR</a>
         <details class="addon-install-guide">
           <summary>Panduan pemasangan di Home Assistant</summary>
@@ -555,6 +571,12 @@
     const homeAssistantForm = document.querySelector('#home-assistant-form');
     const homeAssistantFields = homeAssistantForm.querySelector('fieldset');
     const homeAssistantStatus = document.querySelector('#home-assistant-status');
+    const homeAssistantKey = document.querySelector('#home-assistant-key');
+    const homeAssistantKeyCopy = document.querySelector('#home-assistant-key-copy');
+    const homeAssistantKeyCreate = document.querySelector('#home-assistant-key-create');
+    const homeAssistantKeyRevoke = document.querySelector('#home-assistant-key-revoke');
+    const homeAssistantKeyStatus = document.querySelector('#home-assistant-key-status');
+    const homeAssistantStreams = document.querySelector('#home-assistant-streams');
     const telegramSection = document.querySelector('#telegram-settings');
     const telegramForm = document.querySelector('#telegram-form');
     const telegramFields = telegramForm.querySelector('fieldset');
@@ -563,6 +585,41 @@
 
     let telegramBusy = false;
     let homeAssistantBusy = false;
+    let homeAssistantKeyBusy = false;
+
+    async function homeAssistantKeyRequest(method = 'GET') {
+      if (homeAssistantKeyBusy) return;
+      homeAssistantKeyBusy = true;
+      homeAssistantKeyCreate.disabled = true;
+      homeAssistantKeyRevoke.disabled = true;
+      homeAssistantKeyCopy.disabled = true;
+      homeAssistantKeyStatus.textContent = '';
+      try {
+        const response = await fetch('/api/settings/home-assistant/key', {
+          method, headers: {'X-CCTV-Token': token}
+        });
+        if (response.status === 401) return location.reload();
+        const data = await response.json();
+        if (!response.ok) throw new Error(tr(data.error));
+        homeAssistantKey.type = 'password';
+        homeAssistantKey.value = data.key;
+        homeAssistantKeyCreate.textContent = tr(data.key ? 'Ganti kunci' : 'Buat kunci');
+        homeAssistantKeyRevoke.hidden = !data.key;
+        homeAssistantStreams.replaceChildren(...data.cameras.map(camera => {
+          const row = document.createElement('li');
+          row.textContent = camera.label + ': ' + camera.live + ' · ' + camera.record;
+          return row;
+        }));
+        if (method !== 'GET') homeAssistantKeyStatus.textContent = tr(data.key ? 'Kunci integrasi siap disalin.' : 'Kunci integrasi dicabut.');
+      } catch (error) {
+        homeAssistantKeyStatus.textContent = error.message;
+      } finally {
+        homeAssistantKeyBusy = false;
+        homeAssistantKeyCreate.disabled = false;
+        homeAssistantKeyRevoke.disabled = !homeAssistantKey.value;
+        homeAssistantKeyCopy.disabled = !homeAssistantKey.value;
+      }
+    }
 
     async function homeAssistantRequest(save = false) {
       if (homeAssistantBusy) return;
@@ -639,12 +696,36 @@
       if (!activeAccount?.superadmin || document.querySelector('#settings-panel').hidden) return;
       homeAssistantSection.hidden = false;
       homeAssistantRequest();
+      homeAssistantKeyRequest();
       telegramSection.hidden = false;
       telegramRequest('load');
     });
     homeAssistantForm.addEventListener('submit', event => {
       event.preventDefault();
       homeAssistantRequest(true);
+    });
+    homeAssistantKeyCreate.addEventListener('click', () => {
+      if (!homeAssistantKey.value || confirm(tr('Ganti kunci integrasi? Kunci lama akan berhenti berlaku.'))) homeAssistantKeyRequest('POST');
+    });
+    homeAssistantKeyRevoke.addEventListener('click', () => {
+      if (confirm(tr('Cabut kunci integrasi? Kartu Home Assistant akan berhenti memutar.'))) homeAssistantKeyRequest('DELETE');
+    });
+    homeAssistantKeyCopy.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(homeAssistantKey.value);
+        } else {
+          homeAssistantKey.type = 'text';
+          homeAssistantKey.select();
+          if (!document.execCommand('copy')) throw new Error();
+          homeAssistantKey.type = 'password';
+        }
+        homeAssistantKeyStatus.textContent = tr('Kunci integrasi disalin.');
+      } catch {
+        homeAssistantKey.type = 'text';
+        homeAssistantKey.select();
+        homeAssistantKeyStatus.textContent = tr('Kunci dipilih. Salin dengan Ctrl+C atau menu Salin.');
+      }
     });
     telegramForm.addEventListener('submit', event => {
       event.preventDefault();

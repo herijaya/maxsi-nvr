@@ -11,8 +11,8 @@ from homeassistant.components.lovelace import LOVELACE_DATA
 from homeassistant.components.lovelace.resources import ResourceStorageCollection
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import ASSETS_URL, CONF_NVR_URL, CONF_STREAMS, DOMAIN
-from .streams import parse_origin, parse_streams
+from .const import ASSETS_URL, CONF_API_KEY, CONF_NVR_URL, CONF_STREAMS, DOMAIN, NVR_STREAMS_PATH
+from .streams import STREAM_NAME, parse_origin, parse_streams
 
 MAX_SDP = 64 * 1024
 MAX_PLAYLIST = 1024 * 1024
@@ -20,6 +20,7 @@ SEGMENT = re.compile(r"seg-[0-9]+\.m4s")
 PLAYLIST_QUERY = re.compile(rb'(init\.mp4|seg-[0-9]+\.m4s)\?[^"\r\n]*')
 PRIVATE_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 CARD_URL = f"{ASSETS_URL}/maxsi-nvr-card.js"
+CARD_RESOURCE = f"{CARD_URL}?v=0.2.0"
 
 
 async def async_setup(hass, _config):
@@ -38,11 +39,21 @@ async def async_setup_entry(hass, entry):
     resources = hass.data[LOVELACE_DATA].resources
     if isinstance(resources, ResourceStorageCollection):
         await resources.async_get_info()
-        if not any(item["url"].split("?", 1)[0] == CARD_URL for item in resources.async_items()):
-            await resources.async_create_item({"res_type": "module", "url": CARD_URL})
+        match = next(
+            (item for item in resources.async_items() if item["url"].split("?", 1)[0] == CARD_URL),
+            None,
+        )
+        if match is None:
+            await resources.async_create_item({"res_type": "module", "url": CARD_RESOURCE})
+        elif match["url"] != CARD_RESOURCE or match["type"] != "module":
+            await resources.async_update_item(
+                match["id"], {"res_type": "module", "url": CARD_RESOURCE}
+            )
+    key = settings.get(CONF_API_KEY)
     hass.data[DOMAIN] = (
         parse_origin(settings[CONF_NVR_URL]),
-        parse_streams(settings[CONF_STREAMS]),
+        key,
+        {} if key else parse_streams(settings[CONF_STREAMS]),
     )
     return True
 
@@ -94,10 +105,9 @@ class MaxsiMediaView(HomeAssistantView):
         settings = self.hass.data.get(DOMAIN)
         if not settings:
             return failure(503, "Set up the MAXsi NVR integration first.")
-        origin, streams = settings
-        stream = streams.get(name)
-        if stream is None:
-            return failure(404, "Stream name is missing from MAXsi NVR settings.")
+        origin, key, streams = settings
+        if not STREAM_NAME.fullmatch(name):
+            return failure(404, "Stream name is invalid.")
         if resource == "whep" and request.method == "POST":
             if request.content_type != "application/sdp":
                 return failure(415, "Expected a WebRTC offer.")
@@ -116,11 +126,19 @@ class MaxsiMediaView(HomeAssistantView):
         else:
             return failure(404, "Media resource not found.")
 
+        if key:
+            upstream_url = origin.with_path(f"{NVR_STREAMS_PATH}/{name}/{resource}")
+            headers["Authorization"] = f"Bearer {key}"
+        else:
+            stream = streams.get(name)
+            if stream is None:
+                return failure(404, "Stream name is missing from MAXsi NVR settings.")
+            upstream_url = stream.media_url(origin, resource)
         client = async_get_clientsession(self.hass)
         try:
             upstream = await client.request(
                 request.method,
-                stream.media_url(origin, resource),
+                upstream_url,
                 data=body,
                 headers=headers,
                 allow_redirects=False,
@@ -162,6 +180,7 @@ class MaxsiMediaView(HomeAssistantView):
     async def _upstream_error(self, upstream):
         status = upstream.status
         message = {
+            401: "The Home Assistant integration key is invalid. Update it in the integration settings.",
             403: "MAXsi NVR denied the stream link.",
             404: "The MAXsi NVR link is no longer valid.",
             409: "Enable this Live or Record stream in MAXsi NVR.",

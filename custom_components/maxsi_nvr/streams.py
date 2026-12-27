@@ -6,9 +6,10 @@ from urllib.parse import parse_qs, urlsplit
 
 from yarl import URL
 
-STREAM_NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}")
+STREAM_NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,70}")
 WATCH_PATH = re.compile(r"/watch/([a-z0-9][a-z0-9_-]{0,63})/(?:auto|webrtc|mse)")
 SHARE_KEY = re.compile(r"[a-f0-9]{32}")
+API_KEY = re.compile(r"[a-f0-9]{64}")
 
 
 @dataclass(frozen=True)

@@ -154,6 +154,11 @@ func initStateSchema(db *sql.DB) error {
 	)`); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS home_assistant_access (
+		id INTEGER PRIMARY KEY CHECK (id=1), access_key TEXT NOT NULL
+	)`); err != nil {
+		return err
+	}
 	if err := initAISchema(tx); err != nil {
 		return err
 	}

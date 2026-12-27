@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"embed"
 	"encoding/json"
@@ -14,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -46,6 +48,127 @@ type homeAssistantSettings struct {
 }
 
 var originHostname = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.-]*$`)
+var aliasSeparators = regexp.MustCompile(`[^a-z0-9_-]+`)
+
+const haStreamPath = "/api/home-assistant/streams"
+
+type homeAssistantCamera struct {
+	Label  string `json:"label"`
+	Live   string `json:"live"`
+	Record string `json:"record"`
+	id     string
+}
+
+func (r *recorder) homeAssistantCameras() []homeAssistantCamera {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	cameras := make([]homeAssistantCamera, 0, len(r.cameras))
+	aliases := make(map[string]int)
+	for _, c := range r.cameras {
+		name := strings.Trim(aliasSeparators.ReplaceAllString(strings.ToLower(c.Label), "_"), "_-")
+		aliases[name]++
+		cameras = append(cameras, homeAssistantCamera{Label: c.Label, Live: name, id: c.ID})
+	}
+	for i := range cameras {
+		c := &cameras[i]
+		name := c.Live
+		if !identifier.MatchString(name) || aliases[name] > 1 || (r.byID[name] != nil && name != c.id) {
+			name = c.id
+		}
+		c.Live, c.Record = name+"_live", name+"_record"
+	}
+	return cameras
+}
+
+func (s *cameraStore) loadHomeAssistantKey(ctx context.Context) (string, error) {
+	var key string
+	err := s.db.QueryRowContext(ctx, "SELECT access_key FROM home_assistant_access WHERE id=1").Scan(&key)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return key, err
+}
+
+func (a *application) manageHomeAssistantKey(w http.ResponseWriter, r *http.Request) {
+	if a.web == nil {
+		sendJSON(w, 503, map[string]string{"error": "Relay web belum tersedia"})
+		return
+	}
+	if !slices.Contains([]string{http.MethodGet, http.MethodPost, http.MethodDelete}, r.Method) {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	a.web.mu.Lock()
+	key := a.web.haGrant.key
+	if r.Method != http.MethodGet {
+		key = ""
+		if r.Method == http.MethodPost {
+			key = randomToken(32)
+		}
+		_, err := a.store.db.ExecContext(r.Context(), `INSERT INTO home_assistant_access(id, access_key)
+			VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET access_key=excluded.access_key`, key)
+		if err != nil {
+			a.web.mu.Unlock()
+			sendJSON(w, 500, map[string]string{"error": "Kunci Home Assistant tidak dapat disimpan"})
+			return
+		}
+		if a.web.haGrant.cancel != nil {
+			a.web.haGrant.cancel()
+		}
+		a.web.haGrant = webShareGrant{}
+		if key != "" {
+			a.web.haGrant = a.web.newGrant(key)
+		}
+	}
+	a.web.mu.Unlock()
+	sendJSON(w, http.StatusOK, map[string]any{"key": key, "cameras": a.rec.homeAssistantCameras()})
+}
+
+func (a *application) handleHomeAssistantRelay(w http.ResponseWriter, r *http.Request) bool {
+	isList := r.URL.Path == haStreamPath
+	rest, isMedia := strings.CutPrefix(r.URL.Path, haStreamPath+"/")
+	if !isList && !isMedia {
+		return false
+	}
+	if a.web == nil || a.rec == nil || a.rec.relay == nil {
+		sendJSON(w, 503, map[string]string{"error": "Relay web belum tersedia"})
+		return true
+	}
+	a.web.mu.Lock()
+	grant := a.web.haGrant
+	a.web.mu.Unlock()
+	bearer, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if grant.key == "" || subtle.ConstantTimeCompare([]byte(bearer), []byte(grant.key)) != 1 {
+		sendJSON(w, http.StatusUnauthorized, map[string]string{"error": "Kunci Home Assistant tidak valid"})
+		return true
+	}
+	if isList && r.Method == http.MethodGet {
+		sendJSON(w, http.StatusOK, map[string]any{"cameras": a.rec.homeAssistantCameras()})
+		return true
+	}
+	name, resource, split := strings.Cut(rest, "/")
+	if split && ((r.Method == http.MethodPost && resource == "whep") ||
+		(r.Method == http.MethodGet && (resource == "index.m3u8" || resource == "init.mp4" || hlsSegmentName.MatchString(resource)))) {
+		for _, c := range a.rec.homeAssistantCameras() {
+			source := ""
+			switch name {
+			case c.Live, c.id + "_live":
+				source = "live"
+			case c.Record, c.id + "_record":
+				source = "record"
+			default:
+				continue
+			}
+			request := r.Clone(r.Context())
+			request.URL.Path = "/stream/" + c.id + "/" + resource
+			request.URL.RawPath = ""
+			request.URL.RawQuery = url.Values{"source": {source}}.Encode()
+			return a.handleWebStream(w, request, "", session{}, grant.ctx)
+		}
+	}
+	sendJSON(w, 404, map[string]string{"error": "Nama stream Home Assistant tidak ditemukan"})
+	return true
+}
 
 func homeAssistantOrigin(raw string) string {
 	u, err := url.Parse(strings.TrimSpace(raw))

@@ -37,7 +37,7 @@ class MaxsiNvrCard extends HTMLElement {
 
   setConfig(config) {
     const stream = typeof config.stream === "string" ? config.stream.trim() : "";
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(stream)) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,70}$/.test(stream)) {
       throw new Error("Set stream to a name from the MAXsi NVR integration.");
     }
     const mode = config.mode || "webrtc,mse";

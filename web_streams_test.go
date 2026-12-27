@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -11,6 +12,71 @@ import (
 	"testing"
 	"time"
 )
+
+func TestHomeAssistantKeyResolvesNamedStreamsAndRevokesAccess(t *testing.T) {
+	store, err := openCameraStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.db.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	web, err := newWebStreams(ctx, nil, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, err := newRecorder([]byte(`{"cameras":[{"id":"front","label":"Home Garasi","url":"rtsp://192.0.2.10/cam"}]}`), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec.relay = &streamRelay{}
+	app := &application{
+		rec: rec, web: web, store: store,
+		sessions: map[string]session{
+			"admin":  {expires: time.Now().Add(time.Hour), token: "admin-token", access: userAccess{Superadmin: true}},
+			"viewer": {expires: time.Now().Add(time.Hour), token: "viewer-token"},
+		},
+	}
+	const settings = "/api/settings/home-assistant/key"
+	call := func(method, path, account, token, key string, status int) string {
+		t.Helper()
+		req := httptest.NewRequest(method, "http://localhost"+path, nil)
+		if account != "" {
+			req.AddCookie(&http.Cookie{Name: "cctv_session", Value: account})
+		}
+		req.Header.Set("X-CCTV-Token", token)
+		req.Header.Set("Authorization", "Bearer "+key)
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		if w.Code != status {
+			t.Fatalf("%s %s: got %d, want %d", method, path, w.Code, status)
+		}
+		return w.Body.String()
+	}
+	call("GET", haStreamPath, "", "", "", 401)
+	call("POST", settings, "viewer", "viewer-token", "", 403)
+	call("POST", settings, "admin", "", "", 403)
+	var data struct{ Key string }
+	create := func() {
+		t.Helper()
+		if err := json.Unmarshal([]byte(call("POST", settings, "admin", "admin-token", "", 200)), &data); err != nil || len(data.Key) != 64 {
+			t.Fatal("Expected an integration key")
+		}
+	}
+	create()
+	body := call("GET", haStreamPath, "", "", data.Key, 200)
+	if strings.Contains(body, data.Key) || !strings.Contains(body, "home_garasi_live") || !strings.Contains(body, "home_garasi_record") {
+		t.Fatal("Expected Live and Record aliases without credentials")
+	}
+	call("GET", haStreamPath+"/home_garasi_live/index.m3u8", "", "", data.Key, 409)
+	call("GET", haStreamPath+"/front_record/index.m3u8", "", "", data.Key, 409)
+	call("GET", haStreamPath+"/home_garasi_live/watch.js", "", "", data.Key, 404)
+	old := data.Key
+	create()
+	call("GET", haStreamPath, "", "", old, 401)
+	call("DELETE", settings, "admin", "admin-token", "", 200)
+	call("GET", haStreamPath, "", "", data.Key, 401)
+}
 
 func TestShareKeepsRecordAndLiveSeparate(t *testing.T) {
 	rec, err := newRecorder([]byte(`{"cameras":[{"id":"garasi","group":"gudang","url":"rtsp://192.0.2.1/main",
