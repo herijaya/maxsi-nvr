@@ -484,16 +484,18 @@ dialog :is(p, select, .camera-actions) { margin-top: 10px; }
   .dashboard-live .nav-symbol { height: 24px; }
 }
 @media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  #live-panel { container-type: inline-size; }
   #live-panel .live-toolbar { flex: none; }
   #live-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
-    grid-auto-rows: auto;
+    grid-auto-rows: min(56.25cqi, 72dvh);
     align-content: start;
+    gap: 8px;
     overflow: hidden auto;
     overscroll-behavior-y: contain;
   }
-  #live-grid > article { order: 0; aspect-ratio: 16 / 9; max-height: 72dvh; }
+  #live-grid > article { order: 0; min-height: 0; }
   #live-grid[data-count] > .live-featured { grid-column: auto; grid-row: auto; }
   #live-grid .live-promote { display: none; }
 }
