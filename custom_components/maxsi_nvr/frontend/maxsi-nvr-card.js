@@ -1,5 +1,6 @@
 import { playLiveStream } from "./player.js?v=0.2.2";
 import "./detections.js?v=0.2.6";
+import "./live-grid.js?v=0.2.7";
 
 const modes = { "webrtc,mse": "auto", webrtc: "webrtc", mse: "mse" };
 const overlayDuration = 3200;
@@ -9,14 +10,14 @@ class MaxsiNvrCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" }).innerHTML = `
       <style>
-        ha-card { display: block; overflow: hidden; border: 0; border-radius: 9px;
+        ha-card { display: block; height: var(--maxsi-picture-height, auto); overflow: hidden; border: 0; border-radius: 9px;
           background: transparent; box-shadow: none; }
-        .picture { position: relative; aspect-ratio: 16 / 9; }
+        .picture { position: relative; height: var(--maxsi-picture-height, auto); aspect-ratio: var(--maxsi-picture-ratio, 16 / 9); }
         video, img { display: block; width: 100%; height: 100%; object-fit: contain; }
         [hidden] { display: none !important; }
         header { position: absolute; inset: 8px 8px auto; display: flex;
           justify-content: space-between; align-items: flex-start; gap: 6px;
-          opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+          opacity: var(--maxsi-overlay-opacity, 0); pointer-events: none; transition: opacity .18s ease; }
         header span, output { background: #080d15c9; color: #f5f8ff;
           border-radius: 8px; padding: 5px 8px; font-size: .8rem; line-height: 1.3; }
         header span { min-width: 0; overflow: hidden; text-overflow: ellipsis;

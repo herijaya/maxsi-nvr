@@ -32,7 +32,7 @@ func exportPublic(output string) error {
 		"custom_components/maxsi_nvr/const.py", "custom_components/maxsi_nvr/manifest.json", "custom_components/maxsi_nvr/streams.py",
 		"custom_components/maxsi_nvr/strings.json", "custom_components/maxsi_nvr/translations/en.json",
 		"custom_components/maxsi_nvr/frontend/maxsi-nvr-card.js", "custom_components/maxsi_nvr/frontend/player.js",
-		"custom_components/maxsi_nvr/frontend/detections.js",
+		"custom_components/maxsi_nvr/frontend/detections.js", "custom_components/maxsi_nvr/frontend/live-grid.js",
 		"custom_components/maxsi_nvr/brand/icon.png",
 		"fonts/inter-v4.1.woff2", "fonts/Inter-OFL.txt",
 		"docs/screenshots/dashboard.png", "docs/screenshots/dashboard.en.png",

@@ -21,7 +21,7 @@ DETECTION_FILTERS = ("camera", "class", "from", "until", "before", "before_id")
 PLAYLIST_QUERY = re.compile(rb'(init\.mp4|seg-[0-9]+\.m4s)\?[^"\r\n]*')
 PRIVATE_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 CARD_URL = f"{ASSETS_URL}/maxsi-nvr-card.js"
-CARD_RESOURCE = f"{CARD_URL}?v=0.2.6"
+CARD_RESOURCE = f"{CARD_URL}?v=0.2.7"
 
 
 async def async_setup(hass, _config):
@@ -98,10 +98,14 @@ async def stream_response(request, upstream, headers):
 
 
 class MaxsiDetectionView(HomeAssistantView):
-    """Read detection history and its saved snapshots through Home Assistant."""
+    """Read the camera catalog, detection history, and saved snapshots."""
 
     url = "/api/maxsi_nvr/detections"
-    extra_urls = ["/api/maxsi_nvr/detections/cameras", "/api/maxsi_nvr/detections/{event}/image"]
+    extra_urls = [
+        "/api/maxsi_nvr/cameras",
+        "/api/maxsi_nvr/detections/cameras",
+        "/api/maxsi_nvr/detections/{event}/image",
+    ]
     name = "api:maxsi_nvr:detections"
     requires_auth = True
 
@@ -111,7 +115,7 @@ class MaxsiDetectionView(HomeAssistantView):
     async def get(self, request, event=None):
         settings = self.hass.data.get(DOMAIN)
         if not settings or not settings[1]:
-            return failure(503, "Configure MAXsi NVR with its integration key to view detections.")
+            return failure(503, "Configure MAXsi NVR with its integration key.")
         origin, key, _ = settings
         query = {}
         path = "/api/home-assistant/detections"
@@ -135,9 +139,9 @@ class MaxsiDetectionView(HomeAssistantView):
                 timeout=ClientTimeout(total=12),
             ) as upstream:
                 if upstream.status == 404:
-                    return failure(404, "Detection data or snapshot is unavailable.")
+                    return failure(404, "MAXsi NVR data is unavailable.")
                 if upstream.status != 200:
-                    return failure(502, "MAXsi NVR could not return the detection history.")
+                    return failure(502, "MAXsi NVR could not return the requested data.")
                 content_type = "image/jpeg" if event is not None else "application/json"
                 if upstream.content_type != content_type:
                     return failure(502, "MAXsi NVR returned an unexpected response.")

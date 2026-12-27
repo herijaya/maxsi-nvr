@@ -103,7 +103,24 @@ stream: garage_live
 mode: webrtc,mse
 ```
 
-Find the available aliases under **Settings → Home Assistant → Stream names for dashboard cards**. The card tries WebRTC and MSE. Live streams can fall back to JPEG previews if neither video mode plays. For WebRTC from another device, the browser must be able to reach the advertised MAXsi NVR address on the WebRTC UDP port. The card is available to signed-in Home Assistant users. Dashboard visibility controls which cards and views are shown. If you manage dashboard resources in YAML, add `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.6` as a `module` resource.
+Find the available aliases under **Settings → Home Assistant → Stream names for dashboard cards**. The card tries WebRTC and MSE. Live streams can fall back to JPEG previews if neither video mode plays. For WebRTC from another device, the browser must be able to reach the advertised MAXsi NVR address on the WebRTC UDP port. The card is available to signed-in Home Assistant users. Dashboard visibility controls which cards and views are shown. If you manage dashboard resources in YAML, add `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.7` as a `module` resource.
+
+### Add a Live Grid card
+
+Add a **Manual** card to show all cameras. Use the group selector on the card to switch groups.
+
+```yaml
+type: custom:maxsi-nvr-liveall
+```
+
+To dedicate a card to one group, set the group name used in MAXsi NVR.
+
+```yaml
+type: custom:maxsi-nvr-liveall
+group: sembako
+```
+
+The grid shows up to six cameras per page. Select the upper part of a smaller tile to make it the main camera. Use **Full screen** to expand the grid, or make the grid the only card in a **Panel** view to keep it full width.
 
 ### Add a detection gallery
 

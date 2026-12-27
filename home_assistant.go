@@ -28,6 +28,7 @@ var homeAssistantAddon embed.FS
 //go:embed custom_components/maxsi_nvr/__init__.py custom_components/maxsi_nvr/config_flow.py custom_components/maxsi_nvr/const.py custom_components/maxsi_nvr/streams.py
 //go:embed custom_components/maxsi_nvr/manifest.json custom_components/maxsi_nvr/strings.json custom_components/maxsi_nvr/translations/en.json
 //go:embed custom_components/maxsi_nvr/frontend/maxsi-nvr-card.js custom_components/maxsi_nvr/frontend/player.js custom_components/maxsi_nvr/frontend/detections.js custom_components/maxsi_nvr/brand/icon.png
+//go:embed custom_components/maxsi_nvr/frontend/live-grid.js
 var homeAssistantIntegration embed.FS
 
 func downloadHomeAssistantAddon(w http.ResponseWriter) {
@@ -63,10 +64,14 @@ const haStreamPath = "/api/home-assistant/streams"
 const haDetectionPath = "/api/home-assistant/detections"
 
 type homeAssistantCamera struct {
-	Label  string `json:"label"`
-	Live   string `json:"live"`
-	Record string `json:"record"`
-	ID     string `json:"id"`
+	Label       string `json:"label"`
+	Live        string `json:"live"`
+	Record      string `json:"record"`
+	ID          string `json:"id"`
+	Group       string `json:"group"`
+	GroupLabel  string `json:"group_label"`
+	LiveOrder   int    `json:"live_order"`
+	LiveEnabled bool   `json:"live_enabled"`
 }
 
 func (r *recorder) homeAssistantCameras() []homeAssistantCamera {
@@ -77,7 +82,10 @@ func (r *recorder) homeAssistantCameras() []homeAssistantCamera {
 	for _, c := range r.cameras {
 		name := strings.Trim(aliasSeparators.ReplaceAllString(strings.ToLower(c.Label), "_"), "_-")
 		aliases[name]++
-		cameras = append(cameras, homeAssistantCamera{Label: c.Label, Live: name, ID: c.ID})
+		cameras = append(cameras, homeAssistantCamera{
+			Label: c.Label, Live: name, ID: c.ID, Group: c.Group,
+			GroupLabel: c.groupLabel, LiveOrder: c.liveOrder, LiveEnabled: c.liveEnabled,
+		})
 	}
 	for i := range cameras {
 		c := &cameras[i]
