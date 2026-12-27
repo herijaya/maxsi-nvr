@@ -14,6 +14,7 @@ storage:
   # - name: arsip
   #   prune_start_percent: 85
   #   prune_stop_percent: 80
+  #   prune_legacy_files: true
 
 # Nama di bawah ini adalah nama stream di go2rtc. Pemetaan bersifat opsional.
 devices:

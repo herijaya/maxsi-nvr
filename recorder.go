@@ -374,7 +374,6 @@ func recordingEntries(output string) []os.DirEntry {
 func (c *camera) recordingStatus() (last string, recording bool) {
 	const dateLength = len("2006-01-02_15-04-05")
 	var lastDate string
-	idPrefix, labelPrefix := c.ID+"_", c.Label+"_"
 	activeSuffix := "-" + c.suffix + ".mkv"
 	for _, entry := range recordingEntries(c.output) {
 		if !entry.Type().IsRegular() {
@@ -386,11 +385,8 @@ func (c *camera) recordingStatus() (last string, recording bool) {
 			date = strings.TrimPrefix(name, "cctv-")[:dateLength]
 			recording = recording || (c.process != nil && strings.HasSuffix(name, activeSuffix))
 		} else {
-			suffix, legacy := strings.CutPrefix(name, idPrefix)
+			suffix, legacy := c.legacyRecordingTime(name)
 			if !legacy {
-				suffix, legacy = strings.CutPrefix(name, labelPrefix)
-			}
-			if !legacy || !timestamp.MatchString(suffix) {
 				continue
 			}
 			date = suffix[:dateLength]
@@ -402,13 +398,23 @@ func (c *camera) recordingStatus() (last string, recording bool) {
 	return last, recording
 }
 
-func recordings(c *camera) []recordingFile {
+func (c *camera) legacyRecordingTime(name string) (string, bool) {
+	for _, prefix := range []string{c.ID, c.Label, cameraDirectoryName(c.Label)} {
+		if suffix, ok := strings.CutPrefix(name, prefix+"_"); ok && timestamp.MatchString(suffix) {
+			return suffix, true
+		}
+	}
+	return "", false
+}
+
+func recordings(c *camera, includeLegacy bool) []recordingFile {
 	var files []recordingFile
 	for _, entry := range recordingEntries(c.output) {
 		own := segment.MatchString(entry.Name())
-		date, legacy := strings.CutPrefix(entry.Name(), c.ID+"_")
-		if !own && !(legacy && timestamp.MatchString(date)) {
-			continue
+		if !own {
+			if _, legacy := c.legacyRecordingTime(entry.Name()); !includeLegacy || !legacy {
+				continue
+			}
 		}
 		stat, err := entry.Info()
 		if err == nil && stat.Mode().IsRegular() {
@@ -497,7 +503,7 @@ func (r *recorder) pruneStorage(ctx context.Context, dryRun, expire bool) error 
 			if c.Storage != disk.Name || (!pressure && c.RetentionDays == 0) {
 				continue
 			}
-			files := recordings(&c)
+			files := recordings(&c, pressure && disk.Legacy)
 			for i, file := range files {
 				newest := i == len(files)-1
 				if now.Sub(file.time) <= 2*time.Minute || (newest && c.process != nil) {
@@ -519,6 +525,10 @@ func (r *recorder) pruneStorage(ctx context.Context, dryRun, expire bool) error 
 			r.mu.Lock()
 			camera := r.byID[file.cameraID]
 			if camera == nil || camera.output != file.output {
+				r.mu.Unlock()
+				continue
+			}
+			if camera.process != nil && camera.suffix != "" && strings.HasSuffix(file.name, "-"+camera.suffix+".mkv") {
 				r.mu.Unlock()
 				continue
 			}

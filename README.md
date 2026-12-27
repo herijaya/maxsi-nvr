@@ -63,6 +63,8 @@ Tambahkan nama disk yang sama ke daftar `storage` di `cameras.json`, misalnya `"
 
 Di **Storage**, tetapkan persentase mulai memangkas dan target akhirnya untuk setiap disk. Sebagai contoh, setelan 85% → 80% menghapus rekaman terlama saat disk mencapai 85% hingga pemakaian turun ke 80%. Perekaman terus berjalan selama pemangkasan. Setelan masa simpan tanggal berlaku per kamera, sedangkan batas kapasitas dapat memangkas rekaman lebih awal.
 
+Untuk memasukkan rekaman MKV legacy dari folder kamera yang terdaftar, tambahkan `"prune_legacy_files": true` pada disk terkait di `cameras.json`, lalu mulai ulang MAXsi NVR. Rekaman legacy ikut dipangkas berdasarkan batas kapasitas disk.
+
 Di **Playback**, pilih disk dan kamera, lalu buka file yang diinginkan. Pemutaran menggunakan kemampuan browser terhadap format dan codec rekaman. Unduh file asli jika browser tidak dapat memutarnya.
 
 ## Kartu dashboard Home Assistant

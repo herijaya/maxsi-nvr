@@ -63,6 +63,8 @@ Add the same disk name to the `storage` list in `cameras.json`, for example `"st
 
 Under **Storage**, set the usage threshold that triggers cleanup and the target usage for each disk. For example, 85% → 80% removes the oldest eligible recordings when the disk reaches 85% until usage falls to 80%. Recording continues during cleanup. Age-based retention is set per camera, and disk limits can remove older recordings sooner.
 
+To include legacy MKV recordings in registered camera folders, add `"prune_legacy_files": true` to the corresponding disk in `cameras.json`, then restart MAXsi NVR. These recordings become eligible for capacity-based cleanup.
+
 In **Playback**, select a disk and camera, then open a recording. Playback depends on the browser's support for the recording format and codecs. If the browser cannot play a recording, download the original file.
 
 ## Home Assistant dashboard cards

@@ -168,8 +168,18 @@ func TestRecordingStatusIncludesLegacyCameraName(t *testing.T) {
 	if last, recording := c.recordingStatus(); last != legacy || recording {
 		t.Fatalf("recordingStatus() = (%q, %t), want legacy recording", last, recording)
 	}
-	if files := recordings(c); len(files) != 1 || files[0].name != c.ID+"_2026-12-27_11-43-00.mkv" {
-		t.Fatalf("unexpected pruning candidates: %v", files)
+	if files := recordings(c, false); len(files) != 0 {
+		t.Fatalf("legacy files unexpectedly eligible: %v", files)
+	}
+	legacyNames := map[string]bool{legacy: true, c.ID + "_2026-12-27_11-43-00.mkv": true}
+	files := recordings(c, true)
+	if len(files) != len(legacyNames) {
+		t.Fatalf("expected both legacy naming formats: %v", files)
+	}
+	for _, file := range files {
+		if !legacyNames[file.name] || file.own {
+			t.Fatalf("unexpected legacy candidate: %v", file)
+		}
 	}
 	write(native)
 	c.suffix, c.process = "12345678", &exec.Cmd{}
