@@ -7,7 +7,7 @@ MAXsi NVR is a self-hosted network video recorder for IP cameras. It records RTS
 - **Live** displays up to six cameras per page and organizes them by camera group.
 - **Recording** saves video to MKV without re-encoding. Live and Record can be enabled independently.
 - **Playback** lets you browse recordings by disk, camera, and date, and download the original files.
-- **Home Assistant** displays cameras as dashboard cards through the MAXsi NVR relay. One integration key connects all streams.
+- **Home Assistant** displays live streams and a [detection history gallery](#add-a-detection-gallery) on the dashboard. Both use the same integration key.
 
 ![MAXsi NVR dashboard with the camera list, Live and Record status, and navigation](docs/screenshots/dashboard.en.png)
 
@@ -107,15 +107,30 @@ Find the available aliases under **Settings → Home Assistant → Stream names 
 
 ### Add a detection gallery
 
-Add a **Manual** card to the Home Assistant dashboard with the following configuration.
+The **Detection history** card displays AI snapshots already saved in MAXsi NVR. Connect the Home Assistant integration and make sure at least one camera has captured a detection snapshot.
+
+1. In the Home Assistant dashboard, select **Edit dashboard → Add card → Manual**.
+2. Paste the following YAML and save.
 
 ```yaml
 type: custom:maxsi-nvr-detections
 ```
 
-The gallery shows 12 snapshots per page, newest first. Filter by camera, object, or date and navigate with **Previous** and **Next**. Select a photo to enlarge it. Snapshots are served from MAXsi NVR and follow the camera retention settings.
+The gallery shows **12 snapshots per page**, newest first. Filter by camera, object, or date and navigate with **Previous** and **Next**. Select a photo to enlarge it. MAXsi NVR stores the snapshots and removes them according to its retention settings.
 
-Select **Full screen** to expand the gallery. For an always-wide gallery, create a **Panel** view and use the gallery as its only card.
+#### Use a wider gallery on desktop
+
+Select **Full screen** on the card to expand it temporarily. For a permanently wide gallery, select **Edit dashboard**, click the pencil icon on the gallery tab, and set its view type to **Panel (1 card)**. Keep Detection history as the only card in that view. In **Masonry**, a single card still occupies one column. [Home Assistant Panel view guide](https://www.home-assistant.io/dashboards/panel/)
+
+For a YAML-managed dashboard, add this entry to the `views` list.
+
+```yaml
+- title: Detection history
+  path: detection-history
+  type: panel
+  cards:
+    - type: custom:maxsi-nvr-detections
+```
 
 ## Optional features
 

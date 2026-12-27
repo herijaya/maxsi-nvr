@@ -7,7 +7,7 @@ MAXsi NVR merekam kamera IP melalui RTSP dan menyediakan dashboard untuk memanta
 - **Live** menampilkan hingga enam kamera per halaman dan mengelompokkannya berdasarkan grup.
 - **Perekaman** menyimpan video ke MKV tanpa enkode ulang. Sakelar Live dan Rekam dapat diatur terpisah.
 - **Playback** menelusuri rekaman berdasarkan disk, kamera, dan tanggal, serta menyediakan unduhan file asli.
-- **Home Assistant** menampilkan kamera sebagai kartu dashboard melalui relay MAXsi NVR. Satu kunci menghubungkan seluruh stream.
+- **Home Assistant** menampilkan siaran kamera dan [galeri riwayat deteksi](#tambah-galeri-deteksi) di dashboard. Keduanya memakai satu kunci integrasi.
 
 ![Dashboard MAXsi NVR dengan daftar kamera, status Live dan Rekam, serta menu navigasi](docs/screenshots/dashboard.png)
 
@@ -107,15 +107,30 @@ Daftar alias tersedia di **Pengaturan → Home Assistant → Nama stream untuk k
 
 ### Tambah galeri deteksi
 
-Tambahkan kartu **Manual** di dashboard Home Assistant dengan konfigurasi berikut.
+Kartu **Riwayat deteksi** menampilkan snapshot AI yang sudah tersimpan di MAXsi NVR. Pastikan integrasi Home Assistant sudah terhubung dan setidaknya satu kamera telah menghasilkan snapshot.
+
+1. Di dashboard Home Assistant, pilih **Edit dashboard → Add card → Manual**.
+2. Tempel YAML berikut, lalu simpan.
 
 ```yaml
 type: custom:maxsi-nvr-detections
 ```
 
-Galeri menampilkan 12 foto per halaman, dari deteksi terbaru. Gunakan filter kamera, objek, dan tanggal, serta tombol **Sebelumnya** dan **Berikutnya**. Ketuk foto untuk memperbesar. Foto dibaca dari MAXsi NVR dan mengikuti masa simpan kamera.
+Galeri menampilkan **12 foto per halaman**, mulai dari deteksi terbaru. Gunakan filter kamera, objek, dan tanggal serta tombol **Sebelumnya** dan **Berikutnya**. Klik atau ketuk foto untuk memperbesar. Snapshot tetap disimpan dan dihapus sesuai masa simpan di MAXsi NVR.
 
-Pilih **Layar penuh** untuk memperbesar galeri. Untuk galeri yang selalu lebar, buat tab dashboard bertipe **Panel** dan tambahkan galeri sebagai satu-satunya kartu.
+#### Galeri lebar di desktop
+
+Gunakan **Layar penuh** pada kartu untuk memperbesar galeri saat diperlukan. Untuk galeri yang selalu lebar, buka **Edit dashboard**, klik ikon pensil pada tab galeri, lalu pilih **Panel (1 card)** sebagai tipe tab. Sisakan kartu Riwayat deteksi sebagai satu-satunya kartu di tab itu. Di **Masonry**, satu kartu tetap menempati satu kolom. [Panduan Panel Home Assistant](https://www.home-assistant.io/dashboards/panel/)
+
+Jika dashboard dikelola dengan YAML, tambahkan entri ini ke daftar `views`.
+
+```yaml
+- title: Riwayat deteksi
+  path: riwayat-deteksi
+  type: panel
+  cards:
+    - type: custom:maxsi-nvr-detections
+```
 
 ## Fitur opsional
 
