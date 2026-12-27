@@ -20,6 +20,7 @@ import (
 	"github.com/bluenviron/gortsplib/v4/pkg/description"
 	"github.com/bluenviron/gortsplib/v4/pkg/format"
 	"github.com/bluenviron/gortsplib/v4/pkg/liberrors"
+	"github.com/bluenviron/mediacommon/v2/pkg/codecs/mpeg4audio"
 	"github.com/pion/rtp"
 )
 
@@ -396,34 +397,42 @@ func collectHEVCParams(codec *format.H265) (<-chan struct{}, func(*rtp.Packet)) 
 	}
 }
 
-func (r *streamRelay) prepareHLSVideo(ctx context.Context, route string) (bool, error) {
+func (r *streamRelay) prepareHLS(ctx context.Context, route string) (hevc, copyAudio bool, err error) {
 	r.mu.Lock()
 	output, _ := r.output(route)
 	r.mu.Unlock()
 	if output == nil {
-		return false, errors.New("Relay video belum siap")
+		return false, false, errors.New("Relay video belum siap")
 	}
 	select {
 	case <-output.source.ready:
 	case <-ctx.Done():
-		return false, ctx.Err()
+		return false, false, ctx.Err()
 	}
 	r.mu.RLock()
 	if r.outputs[route] != output || output.source.desc == nil {
 		r.mu.RUnlock()
-		return false, errors.New("Relay video belum siap")
+		return false, false, errors.New("Relay video belum siap")
 	}
 	_, codec := relayHEVC(output.source.desc)
+	for _, media := range output.source.desc.Medias {
+		if media.Type == description.MediaTypeAudio && len(media.Formats) != 0 {
+			audio, ok := media.Formats[0].(*format.MPEG4Audio)
+			copyAudio = ok && !audio.LATM && audio.Config != nil &&
+				audio.Config.Type == mpeg4audio.ObjectTypeAACLC && audio.Config.ExtensionType == 0
+			break
+		}
+	}
 	ready := output.source.hevcReady
 	r.mu.RUnlock()
 	if ready != nil {
 		select {
 		case <-ready:
 		case <-ctx.Done():
-			return false, ctx.Err()
+			return false, false, ctx.Err()
 		}
 	}
-	return codec != nil, nil
+	return codec != nil, copyAudio, nil
 }
 
 // output is called with the relay lock held.

@@ -219,12 +219,17 @@ func (s *webStreams) hlsOutput(relay *streamRelay, id, source string, playlist b
 			_ = os.RemoveAll(dir)
 		}()
 		probe, stopProbe := context.WithTimeout(ctx, 9*time.Second)
-		hevc, err := relay.prepareHLSVideo(probe, id)
+		hevc, copyAudio, err := relay.prepareHLS(probe, id)
 		stopProbe()
 		if err != nil || ctx.Err() != nil {
 			return
 		}
-		args := []string{"-i", source, "-map", "0:v:0", "-an", "-c:v", "copy"}
+		args := []string{"-i", source, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy"}
+		if copyAudio {
+			args = append(args, "-c:a", "copy")
+		} else {
+			args = append(args, "-c:a", "aac", "-ac", "2", "-ar", "48000")
+		}
 		if hevc {
 			args = append(args, "-tag:v", "hvc1")
 		}

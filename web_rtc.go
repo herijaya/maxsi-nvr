@@ -7,11 +7,13 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/bluenviron/gortsplib/v4"
 	"github.com/bluenviron/gortsplib/v4/pkg/base"
+	"github.com/bluenviron/gortsplib/v4/pkg/description"
 	"github.com/bluenviron/gortsplib/v4/pkg/format"
 	"github.com/pion/rtp"
 	"github.com/pion/webrtc/v4"
@@ -174,6 +176,24 @@ func (s *webRTCServer) negotiate(ctx context.Context, cancel context.CancelFunc,
 			_ = track.WriteRTP(item)
 		}
 	})
+	senders := []*webrtc.RTPSender{sender}
+	for _, transceiver := range peer.GetTransceivers() {
+		if transceiver.Kind() != webrtc.RTPCodecTypeAudio || transceiver.Direction() != webrtc.RTPTransceiverDirectionSendonly {
+			continue
+		}
+		if audio := addWebRTCAudio(peer, client, desc, transceiver.Receiver().GetParameters().Codecs); audio != nil {
+			senders = append(senders, audio)
+		} else {
+			_ = transceiver.Stop()
+			for _, media := range desc.Medias {
+				if media.Type == description.MediaTypeAudio {
+					w.Header().Set("X-Maxsi-Audio", "mse")
+					break
+				}
+			}
+		}
+		break
+	}
 	answer, err := peer.CreateAnswer(nil)
 	if err != nil {
 		return errors.New("Browser dan sumber video tidak memiliki codec yang sama")
@@ -206,14 +226,16 @@ func (s *webRTCServer) negotiate(ctx context.Context, cancel context.CancelFunc,
 			_ = client.Wait()
 			close(upstreamDone)
 		}()
-		go func() {
-			buffer := make([]byte, 1500)
-			for {
-				if _, _, err := sender.Read(buffer); err != nil {
-					return
+		for _, sender := range senders {
+			go func() {
+				buffer := make([]byte, 1500)
+				for {
+					if _, _, err := sender.Read(buffer); err != nil {
+						return
+					}
 				}
-			}
-		}()
+			}()
+		}
 		select {
 		case <-connected:
 			waitForWebRTC(ctx, upstreamDone, authorize)
@@ -224,6 +246,52 @@ func (s *webRTCServer) negotiate(ctx context.Context, cancel context.CancelFunc,
 	}()
 	sendFile(w, 200, "application/sdp", []byte(peer.LocalDescription().SDP))
 	return nil
+}
+
+func addWebRTCAudio(peer *webrtc.PeerConnection, client *gortsplib.Client, desc *description.Session, offered []webrtc.RTPCodecParameters) *webrtc.RTPSender {
+	for _, media := range desc.Medias {
+		for _, codec := range media.Formats {
+			capability, ok := webRTCAudioCodec(codec)
+			if !ok || !slices.ContainsFunc(offered, func(other webrtc.RTPCodecParameters) bool {
+				return strings.EqualFold(other.MimeType, capability.MimeType) && other.ClockRate == capability.ClockRate
+			}) {
+				continue
+			}
+			track, err := webrtc.NewTrackLocalStaticRTP(capability, "audio", "maxsi-nvr")
+			if err != nil {
+				continue
+			}
+			sender, err := peer.AddTrack(track)
+			if err != nil {
+				continue
+			}
+			if _, err := client.Setup(desc.BaseURL, media, 0, 0); err != nil {
+				_ = peer.RemoveTrack(sender)
+				return nil
+			}
+			client.OnPacketRTP(media, codec, func(packet *rtp.Packet) { _ = track.WriteRTP(packet) })
+			return sender
+		}
+	}
+	return nil
+}
+
+func webRTCAudioCodec(codec format.Format) (webrtc.RTPCodecCapability, bool) {
+	switch codec := codec.(type) {
+	case *format.G711:
+		if codec.SampleRate == 8000 && codec.ChannelCount == 1 {
+			mime := webrtc.MimeTypePCMA
+			if codec.MULaw {
+				mime = webrtc.MimeTypePCMU
+			}
+			return webrtc.RTPCodecCapability{MimeType: mime, ClockRate: 8000}, true
+		}
+	case *format.Opus:
+		if codec.ChannelCount <= 2 {
+			return webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeOpus, ClockRate: 48000, Channels: 2}, true
+		}
+	}
+	return webrtc.RTPCodecCapability{}, false
 }
 
 func waitForWebRTC(ctx context.Context, upstreamDone <-chan struct{}, authorize func() bool) {

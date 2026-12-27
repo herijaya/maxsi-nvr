@@ -66,9 +66,10 @@ export const playLiveStream = (() => {
     });
   }
 
-  async function webRTC(video, checked, signal) {
+  async function webRTC(video, checked, signal, audio, preferAudio) {
     if (!window.RTCPeerConnection) throw new Error(tr('WebRTC tidak tersedia di browser ini.'));
     const peer = new RTCPeerConnection();
+    const stream = new MediaStream();
     let timer;
     try {
       await new Promise((resolve, reject) => {
@@ -79,10 +80,14 @@ export const playLiveStream = (() => {
         video.addEventListener('error', failed, options);
         signal.addEventListener('abort', resolve, {once: true});
         peer.addTransceiver('video', {direction: 'recvonly'});
+        if (audio) peer.addTransceiver('audio', {direction: 'recvonly'});
         peer.ontrack = event => {
           if (signal.aborted) return;
-          video.srcObject = event.streams[0] || new MediaStream([event.track]);
-          video.play().catch(() => {});
+          stream.addTrack(event.track);
+          if (event.track.kind === 'video') {
+            video.srcObject = stream;
+            video.play().catch(() => {});
+          }
           event.track.addEventListener('ended', failed, options);
         };
         peer.onconnectionstatechange = () => {
@@ -98,6 +103,10 @@ export const playLiveStream = (() => {
           const response = await checked('whep', {
             method: 'POST', headers: {'Content-Type': 'application/sdp'}, body: peer.localDescription.sdp
           });
+          if (preferAudio && response.headers.get('X-Maxsi-Audio') === 'mse' &&
+              window.MediaSource?.isTypeSupported('audio/mp4; codecs="mp4a.40.2"')) {
+            throw Object.assign(new Error(tr('Audio tersedia melalui MSE.')), {audioFallback: true});
+          }
           await peer.setRemoteDescription({type: 'answer', sdp: await response.text()});
         })().catch(reject);
       });
@@ -131,9 +140,11 @@ export const playLiveStream = (() => {
             if (!initPath) throw new Error(tr('Segmen awal MSE tidak tersedia.'));
             const init = await (await checked(initPath)).arrayBuffer();
             const codec = codecFromInit(init);
-            const mime = 'video/mp4; codecs="' + codec + '"';
+            const tags = new TextDecoder('latin1').decode(init);
+            const audioCodec = tags.includes('mp4a') ? ',mp4a.40.2' : '';
+            const mime = 'video/mp4; codecs="' + codec + audioCodec + '"';
             if (!codec) throw new Error(tr('Metadata codec video tidak lengkap.'));
-          if (!MediaSource.isTypeSupported(mime)) throw new Error(tr('Browser tidak mendukung codec untuk MSE.') + ' (' + codec + ')');
+            if (!MediaSource.isTypeSupported(mime)) throw new Error(tr('Browser tidak mendukung codec untuk MSE.') + ' (' + codec + audioCodec + ')');
             buffer = media.addSourceBuffer(mime);
             await update(buffer, () => buffer.appendBuffer(init), signal);
           }
@@ -165,10 +176,10 @@ export const playLiveStream = (() => {
     }
   }
 
-  return function play(video, status, {id, query = '', mode = 'auto', token = '', mseTimeout, fetchStream, onMode, onPlaying, onFailure}) {
+  return function play(video, status, {id, query = '', mode = 'auto', token = '', audio = true, mseTimeout, fetchStream, onMode, onPlaying, onFailure}) {
     const root = new AbortController();
     const show = message => { status.textContent = message; };
-    async function attempt(selected) {
+    async function attempt(selected, preferAudio = false) {
       const attempt = new AbortController();
       const signal = AbortSignal.any([root.signal, attempt.signal]);
       onMode?.(selected);
@@ -197,7 +208,7 @@ export const playLiveStream = (() => {
       }
       try {
         if (selected === 'webrtc') {
-          await webRTC(video, checked, signal);
+          await webRTC(video, checked, signal, audio, preferAudio);
         } else {
           video.addEventListener('error', () => attempt.abort(new Error(tr('Browser tidak mendukung codec stream ini.'))), {signal});
           await mediaSource(video, checked, signal);
@@ -218,12 +229,19 @@ export const playLiveStream = (() => {
     (async () => {
       if (mode !== 'auto') return attempt(mode);
       try {
-        await attempt('webrtc');
+        await attempt('webrtc', audio);
       } catch (error) {
         if (root.signal.aborted || error.liveRetry || [401, 403, 404, 409].includes(error.status)) throw error;
         reset();
-        show(tr('WebRTC tidak tersedia. Mencoba MSE…'));
-        await attempt('mse');
+        show(tr(error.audioFallback ? 'Memuat audio melalui MSE…' : 'WebRTC tidak tersedia. Mencoba MSE…'));
+        try {
+          await attempt('mse');
+        } catch (fallbackError) {
+          if (!error.audioFallback || root.signal.aborted || fallbackError.liveRetry ||
+              [401, 403, 404, 409].includes(fallbackError.status)) throw fallbackError;
+          reset();
+          await attempt('webrtc');
+        }
       }
     })().catch(error => {
       if (!root.signal.aborted && !onFailure?.(error)) show(error.message || tr('Siaran tidak tersedia.'));

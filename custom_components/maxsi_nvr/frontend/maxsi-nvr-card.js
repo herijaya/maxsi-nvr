@@ -1,4 +1,4 @@
-import { playLiveStream } from "./player.js";
+import { playLiveStream } from "./player.js?v=0.2.2";
 
 const modes = { "webrtc,mse": "auto", webrtc: "webrtc", mse: "mse" };
 

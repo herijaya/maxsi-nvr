@@ -266,7 +266,7 @@
     showPlaceholder(tile, tr('Menunggu video…'));
     tile.video.hidden = false;
     tile.stopVideo = playLiveStream(tile.video, tile.message, {
-      id: tile.id, token,
+      id: tile.id, token, audio: Boolean(tile.focused),
       onMode: mode => showProtocol(tile, mode === 'webrtc' ? mode : 'MSE', !tile.focused),
       onPlaying: () => {
         tile.failures = 0;

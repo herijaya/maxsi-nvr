@@ -283,6 +283,7 @@ const tr = (() => {
     "Memuat pratinjau JPEG…": "Loading JPEG preview…",
     "Keluar dari layar penuh grid": "Exit full screen grid",
     "WebRTC tidak tersedia. Mencoba MSE…": "WebRTC unavailable. Trying MSE…",
+    "Memuat audio melalui MSE…": "Loading audio over MSE…",
     "Live OFF atau kamera tidak tersedia": "Live is off or the camera is unavailable",
     "Rekam OFF, di luar jadwal, atau kamera tidak tersedia": "Recording is off, outside its schedule, or the camera is unavailable",
     "Siaran terputus.": "Stream disconnected.",
