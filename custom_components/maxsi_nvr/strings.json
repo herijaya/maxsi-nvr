@@ -1,0 +1,31 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect MAXsi NVR",
+        "data": {"nvr_url": "MAXsi NVR address", "streams": "Named streams"},
+        "data_description": {
+          "nvr_url": "Enter the HTTP or HTTPS address of MAXsi NVR as reached by Home Assistant.",
+          "streams": "Map each name, such as maxsics_live, to the full WebRTC link from Share in MAXsi NVR."
+        }
+      }
+    },
+    "abort": {"already_configured": "MAXsi NVR is already configured."},
+    "error": {
+      "invalid_origin": "Enter an HTTP or HTTPS address with no path or credentials.",
+      "invalid_streams": "Enter at least one name and its full signed WebRTC link. Use letters, digits, underscores or hyphens in names."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MAXsi NVR streams",
+        "data": {"nvr_url": "MAXsi NVR address", "streams": "Named streams"}
+      }
+    },
+    "error": {
+      "invalid_origin": "Enter an HTTP or HTTPS address with no path or credentials.",
+      "invalid_streams": "Enter at least one name and its full signed WebRTC link. Use letters, digits, underscores or hyphens in names."
+    }
+  }
+}

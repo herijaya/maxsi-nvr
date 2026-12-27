@@ -4,11 +4,9 @@ Dashboard localhost untuk melihat live kamera RTSP/RTSPS dan merekamnya ke file 
 
 Server, relay RTSP, dan pengelola perekaman ditulis dalam Go. Antarmuka browser memakai HTML, CSS, dan JavaScript. FFmpeg menjalankan perekaman dan menghasilkan gambar Live dari relay internal. go2rtc juga dapat dipakai sebagai sumber opsional.
 
-[![Buka MAXsi NVR langsung di Home Assistant](https://my.home-assistant.io/badges/supervisor_app.svg)](https://my.home-assistant.io/redirect/supervisor_app/?app=3ecad8dd_maxsi_nvr&repository_url=https%3A%2F%2Fgithub.com%2Fherijaya%2Fmaxsi-nvr)
+Untuk menambahkan kamera ke dashboard Home Assistant, pasang [integrasi dan kartu MAXsi NVR](#kartu-dashboard-home-assistant).
 
-Badge membuka halaman MAXsi NVR. Jika Home Assistant meminta konfirmasi penambahan repositori, klik **Add**, lalu klik **Install** di halaman MAXsi NVR.
-
-Jika halaman MAXsi NVR belum terbuka, buka App Store → **⋮ → Repositories**, masukkan `https://github.com/herijaya/maxsi-nvr`, lalu klik **Add**. Kembali ke App Store, pilih **⋮ → Check for updates**, lalu cari **MAXsi NVR**.
+[![Buka MAXsi NVR di HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=herijaya&repository=maxsi-nvr&category=integration)
 
 ## Instalasi
 
@@ -116,7 +114,22 @@ Di modal **Bagikan**, pilih sumber **Live** atau **Rekam** untuk melihat alamat 
 
 Klik **Ganti kunci web** untuk mencabut tautan WebRTC, MSE, dan HLS lama dari sumber yang dipilih. Kunci baru tersimpan di database. Alamat RTSP dan kunci sumber lainnya tetap bisa dipakai.
 
-Unduh add-on [MAXsi NVR untuk Home Assistant](home-assistant-addon/maxsi_nvr/DOCS.md) dari **Pengaturan → Home Assistant → Unduh add-on MAXsi NVR**. Add-on menyediakan pemutar Live dan Rekam di sidebar Home Assistant melalui Ingress. Add-on mengakses relay MAXsi memakai alamat NVR yang bisa dijangkau dari mesin Home Assistant dan tautan WebRTC dari menu **Bagikan**. Jika NVR hanya mendengarkan di loopback, gunakan `compose.ha-backend.yaml` dengan `CCTV_HA_BIND` berisi alamat LAN NVR beserta port `49180` dan `CCTV_HA_CLIENT` berisi IP Home Assistant.
+## Kartu dashboard Home Assistant
+
+1. Buka badge HACS di atas, atau tambahkan `https://github.com/herijaya/maxsi-nvr` di **HACS → ⋮ → Custom repositories** sebagai **Integration**. Di Home Assistant 2026.11 ke atas, gunakan **Settings → Marketplace**. Unduh **MAXsi NVR**. Untuk pemasangan manual, salin `custom_components/maxsi_nvr/` ke folder konfigurasi Home Assistant dengan struktur yang sama.
+2. Mulai ulang Home Assistant. Buka **Settings → Devices & services → Add integration → MAXsi NVR**. Isi alamat LAN NVR di **MAXsi NVR address**. Jika NVR hanya mendengarkan di loopback, jalankan `compose.ha-backend.yaml` dengan `CCTV_HA_BIND` berisi alamat LAN NVR dan port `49180`, serta `CCTV_HA_CLIENT` berisi IP Home Assistant.
+3. Di **Named streams**, masukkan pemetaan nama ke tautan lengkap **WebRTC** dari **Bagikan**. Pilih **Live** atau **Rekam** saat menyalin tautan. Contohnya `maxsics_live: "TAUTAN_WEBRTC_LIVE"` dan `maxsics_record: "TAUTAN_WEBRTC_REKAM"`. Nama itu bisa dipakai ulang di beberapa kartu.
+4. Di dashboard Home Assistant, buka mode edit, tambah kartu **Manual**, lalu masukkan YAML berikut.
+
+```yaml
+type: custom:maxsi-nvr-card
+stream: maxsics_live
+mode: webrtc,mse
+```
+
+Gunakan `mode: webrtc` atau `mode: mse` untuk memilih satu protokol. Kartu memakai relay MAXsi dengan autentikasi Home Assistant dan tersedia untuk administrator. Tautan bertanda tangan disimpan di setelan integrasi. Jika resource dashboard dikelola lewat YAML, tambahkan `/maxsi_nvr/maxsi-nvr-card.js` sebagai resource bertipe `module`.
+
+[Add-on panel sidebar MAXsi NVR](home-assistant-addon/maxsi_nvr/DOCS.md) juga tersedia untuk instalasi yang memakai Ingress.
 
 Untuk pemutar otomatis di Home Assistant, buka **Pengaturan → Home Assistant**, isi alamat Home Assistant (misalnya `http://192.168.1.20:8123`), lalu aktifkan dan simpan. Di modal **Bagikan**, pilih **Live** dan salin tautan **Home Assistant (Otomatis)** ke kartu **Webpage** di Home Assistant. Pemutar memakai relay MAXsi NVR dan mencoba RTC, MSE, lalu JPEG. Jika Home Assistant diakses lewat HTTPS, tautan MAXsi NVR juga harus memakai HTTPS. Penggantian kunci web Live juga mencabut tautan Home Assistant lama.
 
