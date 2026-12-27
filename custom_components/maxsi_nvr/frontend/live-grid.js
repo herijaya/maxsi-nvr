@@ -21,10 +21,12 @@ class MaxsiNvrLiveAll extends HTMLElement {
     this.attachShadow({mode: "open"}).innerHTML = `
       <style>
         :host { display: block; min-width: 0; }
-        :host(:fullscreen) { overflow-y: auto; background: var(--primary-background-color, #0b111b); }
+        :host(:fullscreen) { overflow: hidden; background: var(--primary-background-color, #0b111b); }
         ha-card { display: block; container-type: inline-size; padding: clamp(6px, 1.2vw, 14px); }
-        :host(:fullscreen) ha-card { border: 0; box-shadow: none; }
-        .toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        :host(:fullscreen) ha-card { display: flex; flex-direction: column; height: 100%;
+          box-sizing: border-box; border: 0; box-shadow: none; }
+        .toolbar { display: flex; flex: none; align-items: center; justify-content: space-between;
+          flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         .toolbar select, .group-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
         .actions, nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
         output { min-width: 3em; text-align: center; font-variant-numeric: tabular-nums; }
@@ -37,6 +39,8 @@ class MaxsiNvrLiveAll extends HTMLElement {
         .status:empty, [hidden] { display: none !important; }
         .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
           grid-auto-rows: clamp(112px, 17cqi, 255px); gap: clamp(5px, 1cqi, 12px); }
+        :host(:fullscreen) .tiles[data-count] { flex: 1 1 0; min-height: 0;
+          grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
         .tile { position: relative; order: var(--maxsi-tile-order, 0); overflow: hidden; min-width: 0; border-radius: 9px; }
         .tile.featured { grid-column: span 2; }
         .tiles[data-count="1"] { grid-auto-rows: clamp(150px, 56cqi, 76dvh); }
@@ -63,6 +67,9 @@ class MaxsiNvrLiveAll extends HTMLElement {
             grid-template-columns: minmax(0, 1fr); grid-template-rows: none;
             grid-auto-rows: min(56.25cqi, 72dvh); align-content: start; gap: 8px;
           }
+          :host(:fullscreen) .tiles[data-count] {
+            grid-auto-rows: min(56.25cqi, 72dvh); overflow: hidden auto;
+          }
           .tiles .tile, .tiles .tile.featured {
             grid-column: auto; grid-row: auto; order: 0; min-height: 0;
           }
@@ -70,7 +77,10 @@ class MaxsiNvrLiveAll extends HTMLElement {
         }
       </style>
       <ha-card>
-        <div class="toolbar">
+        <p class="status" role="status"></p>
+        <button type="button" class="retry" hidden></button>
+        <div class="tiles"></div>
+        <footer class="toolbar">
           <select class="groups"></select>
           <strong class="group-label" hidden></strong>
           <div class="actions">
@@ -81,10 +91,7 @@ class MaxsiNvrLiveAll extends HTMLElement {
             </nav>
             <button type="button" class="fullscreen" hidden></button>
           </div>
-        </div>
-        <p class="status" role="status"></p>
-        <button type="button" class="retry" hidden></button>
-        <div class="tiles"></div>
+        </footer>
       </ha-card>`;
     const find = selector => this.shadowRoot.querySelector(selector);
     this._ui = {
@@ -236,6 +243,7 @@ class MaxsiNvrLiveAll extends HTMLElement {
     this._cards = [];
     ui.tiles.dataset.count = visible.length;
     ui.tiles.replaceChildren(...visible.map((camera, index) => this._tile(camera, index)));
+    ui.tiles.scrollTop = 0;
     this._feature(0);
   }
 

@@ -23,7 +23,8 @@ class MaxsiNvrDetections extends HTMLElement {
         :host(:fullscreen) { overflow-y: auto; background: var(--primary-background-color, #0b111b); }
         ha-card { display: block; container-type: inline-size; padding: 16px; }
         :host(:fullscreen) ha-card { max-width: 1440px; margin: 0 auto; border: 0; }
-        .heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+        .heading { display: flex; align-items: center; justify-content: space-between;
+          flex-wrap: wrap; gap: 8px; margin-top: 12px; }
         h2 { margin: 0; font-size: 1.12rem; }
         .toolbar, .pages { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
         .toolbar { margin: 12px 0; }
@@ -57,10 +58,6 @@ class MaxsiNvrDetections extends HTMLElement {
         dialog form { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
       </style>
       <ha-card>
-        <header class="heading">
-          <h2></h2>
-          <button type="button" class="fullscreen" hidden></button>
-        </header>
         <div class="toolbar">
           <select name="camera"></select>
           <select name="object"></select>
@@ -74,6 +71,10 @@ class MaxsiNvrDetections extends HTMLElement {
           <output aria-live="polite"></output>
           <button type="button" class="next"></button>
         </div>
+        <footer class="heading">
+          <h2></h2>
+          <button type="button" class="fullscreen" hidden></button>
+        </footer>
       </ha-card>
       <dialog aria-labelledby="snapshot-title">
         <form method="dialog"><strong id="snapshot-title"></strong><button autofocus></button></form>
