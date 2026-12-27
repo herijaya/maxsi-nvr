@@ -9,6 +9,10 @@ MAXsi NVR is a self-hosted network video recorder for IP cameras. It records RTS
 - **Playback** lets you browse recordings by disk, camera, and date, and download the original files.
 - **Home Assistant** displays cameras as dashboard cards through the MAXsi NVR relay. One integration key connects all streams.
 
+![MAXsi NVR dashboard with the camera list, Live and Record status, and navigation](docs/screenshots/dashboard.png)
+
+*Dashboard screenshot with sample data.*
+
 ## Install MAXsi NVR
 
 You need Docker with Compose, disk space for recordings, and network access from the recording host to your cameras. Use Docker Engine on Linux or Docker Desktop in Linux containers mode on Windows or macOS.

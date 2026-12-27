@@ -9,6 +9,10 @@ MAXsi NVR merekam kamera IP melalui RTSP dan menyediakan dashboard untuk memanta
 - **Playback** menelusuri rekaman berdasarkan disk, kamera, dan tanggal, serta menyediakan unduhan file asli.
 - **Home Assistant** menampilkan kamera sebagai kartu dashboard melalui relay MAXsi NVR. Satu kunci menghubungkan seluruh stream.
 
+![Dashboard MAXsi NVR dengan daftar kamera, status Live dan Rekam, serta menu navigasi](docs/screenshots/dashboard.png)
+
+*Tangkapan layar dashboard dengan data contoh.*
+
 ## Instalasi MAXsi NVR
 
 Siapkan Docker dengan Compose, ruang penyimpanan, dan akses jaringan dari komputer perekam ke kamera. Gunakan Docker Engine di Linux atau Docker Desktop dalam mode Linux containers di Windows dan macOS.

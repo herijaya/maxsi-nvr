@@ -33,6 +33,7 @@ func exportPublic(output string) error {
 		"custom_components/maxsi_nvr/frontend/maxsi-nvr-card.js", "custom_components/maxsi_nvr/frontend/player.js",
 		"custom_components/maxsi_nvr/brand/icon.png",
 		"fonts/inter-v4.1.woff2", "fonts/Inter-OFL.txt",
+		"docs/screenshots/dashboard.png",
 		"testdata/cameras.json", "testdata/go2rtc.yaml", "testdata/storage-cameras.json",
 		"testdata/storage-limit.json", "testdata/storage.yaml",
 	}
