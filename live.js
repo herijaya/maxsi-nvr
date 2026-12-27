@@ -266,7 +266,7 @@
     showPlaceholder(tile, tr('Menunggu video…'));
     tile.video.hidden = false;
     tile.stopVideo = playLiveStream(tile.video, tile.message, {
-      id: tile.id, token, audio: Boolean(tile.focused),
+      id: tile.id, token,
       onMode: mode => showProtocol(tile, mode === 'webrtc' ? mode : 'MSE', !tile.focused),
       onPlaying: () => {
         tile.failures = 0;
@@ -338,11 +338,13 @@
     const picture = document.createElement('div');
     picture.className = 'live-picture';
     const preview = document.createElement('video');
+    preview.controls = true;
     preview.autoplay = preview.muted = preview.playsInline = true;
     preview.hidden = true;
     const image = document.createElement('img');
     image.hidden = true;
     const label = camera.label;
+    preview.setAttribute('aria-label', 'Live ' + label);
     image.alt = 'Live ' + label;
     const message = document.createElement('span');
     message.textContent = tr('Menunggu video…');
