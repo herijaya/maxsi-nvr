@@ -37,7 +37,7 @@ class MaxsiNvrLiveAll extends HTMLElement {
         .status:empty, [hidden] { display: none !important; }
         .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
           grid-auto-rows: clamp(112px, 17cqi, 255px); gap: clamp(5px, 1cqi, 12px); }
-        .tile { position: relative; overflow: hidden; min-width: 0; border-radius: 9px; }
+        .tile { position: relative; order: var(--maxsi-tile-order, 0); overflow: hidden; min-width: 0; border-radius: 9px; }
         .tile.featured { grid-column: span 2; }
         .tiles[data-count="1"] { grid-auto-rows: clamp(150px, 56cqi, 76dvh); }
         .tiles[data-count="1"] .featured { grid-column: 1 / -1; }
@@ -57,6 +57,11 @@ class MaxsiNvrLiveAll extends HTMLElement {
           .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: clamp(100px, 28cqi, 185px); }
           .tiles:not([data-count="1"]) { grid-template-rows: clamp(145px, 52cqi, 300px); }
           .tiles:is([data-count="3"], [data-count="4"], [data-count="5"], [data-count="6"]) .featured { grid-row: span 1; }
+        }
+        @media (max-width: 767px) and (orientation: portrait) {
+          .tiles[data-count] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; }
+          .tiles .tile, .tiles .tile.featured { grid-column: auto; grid-row: auto; order: 0; aspect-ratio: 16 / 9; }
+          .tiles .promote { display: none; }
         }
       </style>
       <ha-card>
@@ -235,11 +240,11 @@ class MaxsiNvrLiveAll extends HTMLElement {
     const previous = grid.querySelector(".featured");
     if (!tile || tile === previous) return;
     if (previous) {
-      previous.style.order = tile.style.order;
+      previous.style.setProperty("--maxsi-tile-order", tile.style.getPropertyValue("--maxsi-tile-order"));
       previous.classList.remove("featured");
       previous.querySelector(".promote").hidden = false;
     }
-    tile.style.order = 0;
+    tile.style.setProperty("--maxsi-tile-order", "0");
     tile.classList.add("featured");
     tile.querySelector(".promote").hidden = true;
   }
@@ -247,7 +252,7 @@ class MaxsiNvrLiveAll extends HTMLElement {
   _tile(camera, index) {
     const tile = document.createElement("article");
     tile.className = "tile";
-    tile.style.order = index;
+    tile.style.setProperty("--maxsi-tile-order", index);
     tile.setAttribute("aria-label", camera.label);
     tile.tabIndex = -1;
     const promote = document.createElement("button");
