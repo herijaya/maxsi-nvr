@@ -21,7 +21,7 @@ DETECTION_FILTERS = ("camera", "class", "from", "until", "before", "before_id")
 PLAYLIST_QUERY = re.compile(rb'(init\.mp4|seg-[0-9]+\.m4s)\?[^"\r\n]*')
 PRIVATE_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 CARD_URL = f"{ASSETS_URL}/maxsi-nvr-card.js"
-CARD_RESOURCE = f"{CARD_URL}?v=0.2.7"
+CARD_RESOURCE = f"{CARD_URL}?v=0.2.8"
 
 
 async def async_setup(hass, _config):

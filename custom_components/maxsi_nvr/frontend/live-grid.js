@@ -158,8 +158,15 @@ class MaxsiNvrLiveAll extends HTMLElement {
     this._request = request;
     if (!this._cameras) this._ui.status.textContent = this._label("loading");
     try {
-      const response = await this._hass.fetchWithAuth("/api/maxsi_nvr/cameras", {signal: request.signal, headers: {}});
-      if (!response.ok) throw new Error(this._label("failed"));
+      const response = await this._hass.fetchWithAuth("/api/maxsi_nvr/detections/cameras", {
+        signal: request.signal, headers: {}
+      });
+      if (!response.ok) {
+        const details = await response.json().catch(() => ({}));
+        request.signal.throwIfAborted();
+        this._showLoadError(details.error || this._label("failed"));
+        return;
+      }
       const {cameras} = await response.json();
       request.signal.throwIfAborted();
       const names = new Intl.Collator(this._hass.language, {numeric: true, sensitivity: "base"});
@@ -170,12 +177,16 @@ class MaxsiNvrLiveAll extends HTMLElement {
       this._render();
     } catch {
       if (request.signal.aborted) return;
-      this._ui.status.textContent = this._label("failed");
-      this._ui.retry.textContent = this._label("retry");
-      this._ui.retry.hidden = false;
+      this._showLoadError(this._label("failed"));
     } finally {
       if (this._request === request) this._request = null;
     }
+  }
+
+  _showLoadError(message) {
+    this._ui.status.textContent = message;
+    this._ui.retry.textContent = this._label("retry");
+    this._ui.retry.hidden = false;
   }
 
   _render() {

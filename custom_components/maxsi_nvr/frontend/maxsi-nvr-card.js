@@ -1,6 +1,6 @@
 import { playLiveStream } from "./player.js?v=0.2.2";
 import "./detections.js?v=0.2.6";
-import "./live-grid.js?v=0.2.7";
+import "./live-grid.js?v=0.2.8";
 
 const modes = { "webrtc,mse": "auto", webrtc: "webrtc", mse: "mse" };
 const overlayDuration = 3200;
