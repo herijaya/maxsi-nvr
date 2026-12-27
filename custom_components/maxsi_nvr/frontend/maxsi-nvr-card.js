@@ -92,7 +92,9 @@ class MaxsiNvrCard extends HTMLElement {
       mode: this._mode,
       mseTimeout: 18000,
       fetchStream: (resource, options) => this._hass.fetchWithAuth(
-        endpoint + resource.split("?", 1)[0], options
+        endpoint + resource.split("?", 1)[0],
+        // Home Assistant adds Authorization by assigning a property to headers.
+        {...options, headers: Object.fromEntries(options.headers)}
       ),
       onMode: mode => { protocol = mode; },
       onPlaying: () => { this._modeLabel.textContent = protocol === "webrtc" ? "WebRTC" : "MSE"; },
