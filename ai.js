@@ -273,10 +273,10 @@
   });
   submit(cameraForm, async () => {
     const fields = cameraForm.elements;
-    const classes = [...cameraForm.querySelectorAll('input[name=object]:checked')].map(item => Number(item.value));
-    if (!classes.length) throw new Error(tr('Pilih minimal satu objek'));
-    const id = cameraID;
     const enabled = fields.enabled.checked;
+    const classes = [...cameraForm.querySelectorAll('input[name=object]:checked')].map(item => Number(item.value));
+    if (enabled && !classes.length) throw new Error(tr('Pilih minimal satu objek'));
+    const id = cameraID;
     const result = await patch('/api/ai/cameras/' + encodeURIComponent(id), {
       enabled, storage_mode: fields.storage_mode.value,
       disk: fields.disk.value, folder: fields.folder.value.trim(),
