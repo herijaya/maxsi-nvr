@@ -1,0 +1,14 @@
+services:
+  go2rtc:
+    image: alexxit/go2rtc:1.11.0
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ./go2rtc.yaml
+        target: /config/go2rtc.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+  cctv:
+    depends_on:
+      - go2rtc

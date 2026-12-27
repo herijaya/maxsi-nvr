@@ -1,0 +1,7 @@
+services:
+  cctv:
+    build:
+      args:
+        CCTV_AI_RUNTIME: intel
+    devices:
+      - /dev/dri:/dev/dri

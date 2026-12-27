@@ -1,0 +1,20 @@
+# Konfigurasi dan data instalasi lokal
+/cameras.json
+/.env
+/.env.*
+!/.env.example
+/recordings/
+/state/
+/backups/
+/go2rtc.yaml
+/storage.yaml
+/secrets.yaml
+/compose.storage.yaml
+/compose.override.yaml
+
+# Hasil build dan ekspor
+/cctv-dashboard
+/cctv-dashboard.zip
+/maxsi-nvr
+/maxsi-nvr.zip
+/maxsi-nvr-ha-addon.zip

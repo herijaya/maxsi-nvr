@@ -1,0 +1,12 @@
+{
+  "segment_seconds": 1,
+  "timezone": "Asia/Jakarta",
+  "cameras": [
+    {
+      "id": "synthetic",
+      "group": "test",
+      "url": "rtsp://go2rtc:8554/synthetic",
+      "auto_start": true
+    }
+  ]
+}

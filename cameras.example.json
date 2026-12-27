@@ -1,0 +1,18 @@
+{
+  "segment_seconds": 900,
+  "timezone": "Asia/Jakarta",
+  "prune_start_percent": null,
+  "prune_stop_percent": 75,
+  "cameras": [
+    {
+      "id": "pintu",
+      "label": "Pintu depan",
+      "group": "depan",
+      "url": "rtsp://user:password@192.0.2.10:554/stream",
+      "live_url": "",
+      "auto_start": false,
+      "live_auto_start": false,
+      "off_hours": []
+    }
+  ]
+}

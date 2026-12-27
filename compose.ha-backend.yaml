@@ -1,0 +1,11 @@
+name: maxsi-nvr-ha-backend
+
+services:
+  ha-backend:
+    image: maxsi-nvr-cctv
+    command: ["maxsi-nvr", "lan-proxy", "${CCTV_HA_BIND:?Set the local MAXsi address with port 49180}", "${CCTV_HA_CLIENT:?Set the private Home Assistant IP}"]
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

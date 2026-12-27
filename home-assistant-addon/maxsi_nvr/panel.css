@@ -1,0 +1,15 @@
+:root { color-scheme: dark; font: 15px/1.45 system-ui,sans-serif; background: #0b111b; color: #eef4ff; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { width: min(100%, 1500px); margin: auto; padding: 12px; }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 12px; }
+select, button { font: inherit; color: inherit; background: #192638; border: 1px solid #3c506a; border-radius: 7px; padding: 6px 9px; }
+select { min-width: 0; max-width: 100%; }
+#picture { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; max-height: calc(100dvh - 68px); background: #000; overflow: hidden; border-radius: 10px; }
+#picture:fullscreen { max-height: none; border-radius: 0; }
+#picture :is(video,img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#fullscreen { position: absolute; bottom: 8px; right: 8px; }
+#status { position: relative; color: #eef4ff; background: #0b111be8; border-radius: 6px; padding: 6px 9px; text-align: center; pointer-events: none; }
+#status:empty { display: none; }
+#mode { font-size: .82rem; color: #8edcc5; }

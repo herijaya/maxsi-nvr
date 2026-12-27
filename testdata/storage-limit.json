@@ -1,0 +1,6 @@
+{
+  "cameras": [],
+  "storage": [
+    {"name": "default", "prune_start_percent": 85, "prune_stop_percent": 80}
+  ]
+}

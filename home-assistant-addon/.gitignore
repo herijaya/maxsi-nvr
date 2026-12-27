@@ -1,0 +1,10 @@
+# Pengaturan lokal yang bisa memuat kredensial dan kunci stream
+.env
+.env.*
+!.env.example
+options.json
+secrets.yaml
+data/
+
+# Arsip distribusi
+*.zip

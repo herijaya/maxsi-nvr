@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <base href="{{.Base}}">
+  <title>MAXsi NVR</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="watch.js"></script>
+  <script defer src="panel.js"></script>
+</head>
+<body>
+  <main>
+    {{if .Streams}}
+    <header>
+      <select id="camera" aria-label="Kamera">
+        {{range $id, $stream := .Streams}}<option value="{{$id}}" data-source="{{$stream.Source}}">{{$stream.Name}}</option>{{end}}
+      </select>
+      <span id="mode" hidden aria-live="polite"></span>
+    </header>
+    <section id="picture" aria-label="Pemutar MAXsi NVR">
+      <video id="video" controls autoplay muted playsinline></video>
+      <img id="image" alt="Pratinjau kamera" hidden>
+      <button id="fullscreen" type="button" hidden>Layar penuh</button>
+      <p id="status" role="status">Menghubungkan…</p>
+    </section>
+    {{else}}
+    <p>Tambahkan tautan WebRTC dari menu Bagikan MAXsi NVR pada konfigurasi add-on.</p>
+    {{end}}
+  </main>
+</body>
+</html>

@@ -1,0 +1,23 @@
+name: MAXsi NVR
+version: "0.1.0"
+slug: maxsi_nvr
+description: View MAXsi NVR cameras via Home Assistant Ingress
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:cctv
+panel_title: MAXsi NVR
+panel_admin: true
+options:
+  nvr_url: http://nvr.example.com:49180
+  streams: []
+schema:
+  nvr_url: url
+  streams:
+    - name: str
+      url: url

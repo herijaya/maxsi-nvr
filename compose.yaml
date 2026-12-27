@@ -1,0 +1,38 @@
+name: maxsi-nvr
+
+services:
+  cctv:
+    build: .
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      CCTV_USERNAME: ${CCTV_USERNAME:-admin}
+      CCTV_PASSWORD: ${CCTV_PASSWORD:-admin}
+      CCTV_CONFIG_FILE: /config/dashboard-config
+      CCTV_CONFIG_MODE: ${CCTV_CONFIG_MODE:-manual}
+      CCTV_RELAY_HOST: ${CCTV_RELAY_HOST:-}
+      CCTV_RELAY_PORT: ${CCTV_RELAY_PORT:-49181}
+      CCTV_WEBRTC_IP: ${CCTV_WEBRTC_IP:-127.0.0.1}
+      CCTV_WEBRTC_PORT: ${CCTV_WEBRTC_PORT:-49183}
+    ports:
+      - "127.0.0.1:${CCTV_PORT:-49180}:8080"
+      - "${CCTV_RELAY_BIND:-127.0.0.1}:${CCTV_RELAY_PORT:-49181}:8554"
+      - "${CCTV_RELAY_BIND:-127.0.0.1}:${CCTV_WEBRTC_PORT:-49183}:${CCTV_WEBRTC_PORT:-49183}/udp"
+    volumes:
+      - type: bind
+        source: ${CCTV_CONFIG_PATH:-./cameras.json}
+        target: /config/dashboard-config
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${CCTV_RECORDINGS:-./recordings}:/recordings
+      - camera-state:/state
+
+volumes:
+  camera-state:

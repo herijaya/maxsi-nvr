@@ -1,0 +1,6 @@
+services:
+  cctv:
+    build:
+      args:
+        CCTV_AI_RUNTIME: ${CCTV_NVIDIA_AI_RUNTIME:-nvidia}
+    gpus: all

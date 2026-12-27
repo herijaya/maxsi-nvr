@@ -1,0 +1,29 @@
+go2rtc:
+  api_url: http://go2rtc:1984
+  rtsp_url: rtsp://go2rtc:8554
+
+timezone: Asia/Jakarta
+segment_seconds: 900
+
+default_storage: default
+storage:
+  - name: default
+    prune_start_percent: 0
+    prune_stop_percent: 75
+  # Disk tambahan harus di-mount ke /recordings/<nama>.
+  # - name: arsip
+  #   prune_start_percent: 85
+  #   prune_stop_percent: 80
+
+# Nama di bawah ini adalah nama stream di go2rtc. Pemetaan bersifat opsional.
+devices:
+  pintu:
+    group: depan
+    storage: default
+    auto_start: false
+    live_auto_start: false
+    # folder: rumah
+    # live_stream: pintu-sub
+    # off_hours:
+    #   - from: "18:30"
+    #     to: "07:00"

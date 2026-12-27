@@ -1,0 +1,1444 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MAXsi NVR</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/locale.js"></script>
+</head>
+<body class="dashboard-page">
+  <aside class="sidebar" id="app-navigation">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>MAXsi <span class="brand-accent">NVR</span></span></div>
+    <nav aria-label="Tampilan dashboard">
+      <div class="nav-primary">
+        <button type="button" id="live-tab" data-path="/live" aria-controls="live-panel" aria-pressed="false"><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-live"></span></span>Live</button>
+        <button type="button" id="playback-tab" data-path="/playback" aria-controls="playback-panel" aria-pressed="false"><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-playback"></span></span>Playback</button>
+        <button type="button" id="detection-history-tab" data-path="/detection-history" aria-controls="detection-history-panel" aria-pressed="false"><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-history"></span></span>Riwayat deteksi</button>
+        <button type="button" id="nav-more" class="nav-more" aria-controls="nav-secondary" aria-expanded="false" hidden><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-ellipsis"></span></span>Lainnya</button>
+      </div>
+      <div class="nav-secondary" id="nav-secondary" hidden>
+        <button type="button" id="recordings-tab" data-path="/cameras" aria-controls="recordings-panel" aria-pressed="false" hidden><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-record"></span></span>Kamera CCTV</button>
+        <button type="button" id="storage-tab" data-path="/storage" aria-controls="storage-panel" aria-pressed="false"><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-storage"></span></span>Penyimpanan</button>
+        <button type="button" id="ai-tab" data-path="/ai-detection" aria-controls="ai-panel" aria-pressed="false" hidden><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-detection"></span></span>Deteksi AI</button>
+        <button type="button" id="users-tab" data-path="/users" aria-controls="users-panel" aria-pressed="false"><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-users"></span></span>Pengguna</button>
+        <button type="button" id="backup-tab" data-path="/backup" aria-controls="backup-panel" aria-pressed="false"><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-backup"></span></span>Backup &amp; Restore</button>
+        <button type="button" id="settings-tab" data-path="/settings" aria-controls="settings-panel" aria-pressed="false"><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-settings"></span></span>Pengaturan</button>
+      </div>
+    </nav>
+    <button type="button" id="logout"><span class="nav-symbol" aria-hidden="true"><span class="nav-icon nav-exit"></span></span>Keluar</button>
+    <button type="button" id="nav-dismiss" class="nav-dismiss" aria-label="Tutup menu lainnya" tabindex="-1" hidden></button>
+  </aside>
+  <main class="workspace">
+    <span id="connection-status" role="status" data-state="waiting">Menghubungkan</span>
+    <p id="notice" role="alert"></p>
+    <div id="recordings-panel" hidden>
+      <dl class="overview" aria-label="Ringkasan kamera">
+        <div class="metric"><dt>Total kamera</dt><dd id="metric-cameras">–</dd></div>
+        <div class="metric metric-record"><dt>Sedang merekam</dt><dd id="metric-recording">–</dd></div>
+        <div class="metric metric-live"><dt>Live ON</dt><dd id="metric-live">–</dd></div>
+        <div class="metric metric-offline"><dt>Offline</dt><dd id="metric-offline">–</dd></div>
+      </dl>
+      <section class="camera-panel panel" aria-labelledby="cameras-heading">
+        <div class="camera-panel-heading">
+          <h2 id="cameras-heading">Daftar kamera</h2>
+          <div class="camera-toolbar">
+            <label class="camera-filter">
+              <span>Grup</span>
+              <select id="group-picker" aria-label="Filter grup kamera"><option value="all">Semua kamera</option></select>
+            </label>
+            <button type="button" id="camera-registration" class="primary" aria-haspopup="dialog" aria-controls="camera-editor">
+              <span class="registration-mark" aria-hidden="true"></span><span>Tambah kamera</span>
+            </button>
+          </div>
+        </div>
+        <p id="discovery-status" role="status" hidden></p>
+        <div id="cameras" class="grid"></div>
+      </section>
+    </div>
+    <section id="settings-panel" class="panel" aria-labelledby="settings-tab" hidden>
+      <label class="language-setting">Bahasa tampilan
+        <select data-ui-language>
+          <option value="en" lang="en">English</option>
+          <option value="id" lang="id">Bahasa Indonesia</option>
+        </select>
+      </label>
+      <p id="language-status" role="status"></p>
+      <section id="home-assistant-settings" class="ai-settings-block integration-settings" aria-labelledby="home-assistant-heading" hidden>
+        <h2 id="home-assistant-heading">Home Assistant</h2>
+        <a href="/api/settings/home-assistant/addon" class="settings-download" download>Unduh add-on MAXsi NVR</a>
+        <details class="addon-install-guide">
+          <summary>Panduan pemasangan di Home Assistant</summary>
+          <ol>
+            <li>Ekstrak ZIP di komputer. Biarkan config.yaml dan Dockerfile tetap di dalam folder maxsi_nvr.</li>
+            <li>
+              <span>Di Home Assistant OS, instal Samba share. Atur username dan password di tab Configuration, simpan, lalu klik Start. Di File Explorer Windows, masukkan alamat ini dengan IP Home Assistant Anda. Pada versi lama, ganti local_apps dengan addons.</span>
+              <code>\\IP-HOME-ASSISTANT\local_apps</code>
+              <span>Masuk dengan akun Samba tadi, lalu salin folder maxsi_nvr hasil ekstrak ke share tersebut.</span>
+            </li>
+            <li>Di Home Assistant, buka Settings → Apps → Install app. Pada versi lama, buka Settings → Add-ons → Add-on Store. Pilih Check for updates, cari MAXsi NVR di Local apps, lalu klik Install.</li>
+            <li>Di tab Configuration add-on, isi nvr_url dengan alamat LAN MAXsi NVR. Pada streams, isi nama kamera dan tautan WebRTC dari Bagikan di MAXsi NVR. Pilih sumber Live atau Rekam sebelum menyalin tautannya.</li>
+            <li>Simpan konfigurasi, klik Start, lalu aktifkan Show in sidebar.</li>
+          </ol>
+          <a href="https://contributors.home-assistant.io/apps/first-app/" target="_blank" rel="noopener noreferrer">Dokumentasi pemasangan lokal Home Assistant</a>
+        </details>
+        <h3>Sematan kartu Webpage</h3>
+        <form id="home-assistant-form">
+          <fieldset disabled>
+            <label class="ai-check"><input type="checkbox" name="enabled"> Aktifkan pemutar Home Assistant</label>
+            <label class="integration-field">Alamat Home Assistant
+              <input type="url" name="origin" placeholder="http://192.168.1.20:8123" maxlength="255" autocomplete="off" spellcheck="false">
+            </label>
+            <button type="submit" class="primary">Simpan</button>
+          </fieldset>
+          <p id="home-assistant-status" role="status"></p>
+        </form>
+      </section>
+      <section id="telegram-settings" class="ai-settings-block" aria-labelledby="telegram-heading" hidden>
+        <h2 id="telegram-heading">Notifikasi Telegram</h2>
+        <p>Buka chat dengan bot terlebih dahulu. Pesan uji memakai pengaturan yang sudah disimpan.</p>
+        <form id="telegram-form" autocomplete="off">
+          <fieldset disabled>
+            <label class="ai-check"><input type="checkbox" name="enabled"> Aktifkan notifikasi Telegram</label>
+            <label class="ai-check"><input type="checkbox" name="offline"> Kamera offline</label>
+            <label class="ai-check"><input type="checkbox" name="detection"> Hasil deteksi AI</label>
+            <label class="telegram-field">Token bot <input type="password" name="bot_token" autocomplete="new-password" maxlength="121"></label>
+            <label class="telegram-field">Chat ID <input name="chat_id" spellcheck="false" maxlength="33" placeholder="123456789"></label>
+            <div class="telegram-actions">
+              <button type="submit" class="primary">Simpan</button>
+              <button type="button" id="telegram-test">Kirim pesan uji</button>
+            </div>
+          </fieldset>
+          <p id="telegram-status" role="status"></p>
+        </form>
+      </section>
+    </section>
+    <section id="storage-panel" class="panel" aria-labelledby="storage-heading" hidden>
+      <div class="section-heading">
+        <h2 id="storage-heading">Disk rekaman</h2>
+        <span id="disk-count"></span>
+      </div>
+      <div id="disk">Memuat penggunaan disk…</div>
+    </section>
+    <section id="users-panel" class="panel" aria-labelledby="users-heading" hidden>
+      <div class="section-heading">
+        <h2 id="users-heading">Daftar pengguna</h2>
+        <button type="button" id="add-user" class="primary">Tambah pengguna</button>
+      </div>
+      <p id="users-status" role="status" hidden></p>
+      <ul id="users-list"></ul>
+    </section>
+    <section id="backup-panel" class="panel" aria-labelledby="backup-tab" hidden>
+      <div class="backup-options">
+        <section aria-labelledby="backup-download-heading">
+          <h2 id="backup-download-heading">Backup konfigurasi</h2>
+          <p>Unduh kamera, akun, pengaturan disk, dan kunci berbagi. Simpan file ini di tempat privat.</p>
+          <button type="button" id="backup-download" class="primary">Unduh backup</button>
+        </section>
+        <form id="backup-restore" aria-labelledby="backup-restore-heading">
+          <h2 id="backup-restore-heading">Pulihkan konfigurasi</h2>
+          <label for="backup-file">File backup MAXsi NVR</label>
+          <input id="backup-file" type="file" accept=".json,application/json" required>
+          <button type="submit" id="backup-apply">Pulihkan</button>
+        </form>
+      </div>
+      <p id="backup-status" role="status" hidden></p>
+    </section>
+    <section id="ai-panel" class="panel" aria-labelledby="ai-tab" hidden>
+      <div class="ai-settings-block ai-system-setting">
+        <div>
+          <h2 id="ai-system-heading">Sistem Deteksi AI</h2>
+          <p id="ai-system-help">Sakelar utama untuk semua kamera. Pengaturan tiap kamera tetap tersimpan.</p>
+        </div>
+        <button type="button" id="ai-system-toggle" class="power-switch" role="switch" aria-checked="false"
+          aria-labelledby="ai-system-heading" aria-describedby="ai-system-help" disabled>
+          <span class="switch-value" aria-hidden="true">—</span><span class="switch-track" aria-hidden="true"></span>
+        </button>
+        <p id="ai-system-error" role="alert" hidden></p>
+      </div>
+      <div class="ai-settings-grid">
+        <div class="ai-settings-block">
+          <h2>Model dan runtime</h2>
+          <p id="ai-model-status"></p>
+          <form id="ai-model-form">
+            <label>Model YOLOv8 atau YOLO11 COCO (.onnx)
+              <input name="model" type="file" accept=".onnx" required>
+            </label>
+            <button type="submit">Unggah model</button>
+          </form>
+          <form id="ai-runtime-form">
+            <label>Backend <select name="backend" required></select></label>
+            <label class="ai-check"><input type="checkbox" name="mqtt_enabled"> Kirim deteksi ke MQTT</label>
+            <label>Broker MQTT <input name="broker" placeholder="mqtt://192.168.1.10:1883"></label>
+            <label>Awalan topik <input name="prefix" placeholder="maxsi-nvr/ai"></label>
+            <div class="ai-field-pair">
+              <label>Pengguna MQTT <input name="username" autocomplete="off"></label>
+              <label>Kata sandi MQTT <input type="password" name="password" autocomplete="new-password"></label>
+            </div>
+            <p id="ai-mqtt-status" hidden></p>
+            <button type="submit" class="primary">Simpan runtime dan MQTT</button>
+          </form>
+        </div>
+        <div class="ai-settings-block">
+          <h2>Deteksi per kamera</h2>
+          <label>Kamera <select id="ai-camera" disabled></select></label>
+          <button type="button" id="ai-open-camera" aria-haspopup="dialog" aria-controls="ai-camera-dialog" disabled>Atur deteksi</button>
+        </div>
+      </div>
+      <p id="ai-feedback" role="status" hidden></p>
+    </section>
+    <section id="playback-panel" class="panel" aria-labelledby="playback-tab" hidden>
+      <div class="playback-toolbar">
+        <select id="playback-disk" aria-label="Disk rekaman" disabled></select>
+        <select id="playback-camera" aria-label="Kamera" disabled></select>
+        <input id="playback-date" aria-label="Tanggal" type="date">
+        <button type="button" id="playback-clear-date" hidden>Hapus tanggal</button>
+        <nav id="playback-path" aria-label="Folder rekaman"></nav>
+      </div>
+      <p id="playback-status" role="status"></p>
+      <ul id="playback-items"></ul>
+      <div id="playback-pages" class="page-controls" hidden>
+        <button type="button" id="playback-prev">Sebelumnya</button>
+        <span id="playback-page" aria-live="polite"></span>
+        <button type="button" id="playback-next">Berikutnya</button>
+      </div>
+    </section>
+    <section id="detection-history-panel" class="panel" aria-labelledby="detection-history-tab" hidden></section>
+    <section id="live-panel" class="panel" aria-labelledby="live-tab" hidden>
+      <div class="live-toolbar">
+        <nav id="live-groups" aria-label="Grup kamera Live"></nav>
+        <select id="live-group-select" aria-label="Grup kamera Live"></select>
+        <div class="live-view-actions">
+          <div class="page-controls" hidden>
+            <button type="button" id="previous-page" aria-label="Sebelumnya">
+              <span class="live-control-icon" aria-hidden="true">‹</span><span class="live-control-label">Sebelumnya</span>
+            </button>
+            <span id="page-number" aria-live="polite"></span>
+            <button type="button" id="next-page" aria-label="Berikutnya">
+              <span class="live-control-icon" aria-hidden="true">›</span><span class="live-control-label">Berikutnya</span>
+            </button>
+          </div>
+          <button type="button" id="live-grid-fullscreen" aria-label="Layar penuh grid" aria-pressed="false" disabled>
+            <span class="live-control-icon" aria-hidden="true">⛶</span><span class="live-control-label">Layar penuh grid</span>
+          </button>
+        </div>
+      </div>
+      <p id="live-empty" hidden>Belum ada kamera.</p>
+      <div id="live-grid"></div>
+    </section>
+    <template id="camera-card">
+      <article class="camera-card">
+        <div class="camera-card-heading">
+          <span class="camera-mark" role="img"></span>
+          <h3></h3>
+          <div class="camera-tags">
+            <span class="camera-group" hidden></span>
+            <button type="button" class="camera-detection" data-action="ai" aria-haspopup="dialog" aria-controls="ai-camera-dialog" aria-label="Atur deteksi AI" title="Atur deteksi AI">
+              <span class="nav-icon nav-detection" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="camera-share" data-action="share" aria-label="Bagikan alamat stream" title="Bagikan alamat stream">
+              <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+        <div class="camera-channels">
+          <div class="channel">
+            <div class="channel-main">
+              <div class="channel-title"><span>Rekam</span><span class="channel-status status"></span></div>
+              <p class="channel-source record-channel"></p>
+            </div>
+            <button type="button" class="power-switch" data-power="record" role="switch" aria-checked="false">
+              <span class="switch-value" aria-hidden="true">OFF</span><span class="switch-track" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p class="camera-alert" hidden></p>
+          <div class="channel">
+            <div class="channel-main">
+              <div class="channel-title"><span>Live</span></div>
+              <p class="channel-source live-channel"></p>
+            </div>
+            <button type="button" class="power-switch" data-power="live" role="switch" aria-checked="false">
+              <span class="switch-value" aria-hidden="true">OFF</span><span class="switch-track" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <dl class="camera-data">
+          <div><dt>Rekaman terakhir</dt><dd class="last"></dd></div>
+          <div><dt>Folder</dt><dd class="recording-path"></dd></div>
+          <div><dt>Masa simpan</dt><dd class="retention-status"></dd></div>
+        </dl>
+        <div class="camera-actions card-footer">
+          <button type="button" data-action="restart">Ulang rekam</button>
+          <button type="button" data-action="edit" aria-haspopup="dialog" aria-controls="camera-editor" hidden>Edit</button>
+          <button type="button" data-action="delete" hidden>Hapus</button>
+        </div>
+      </article>
+    </template>
+    <dialog id="disk-policy-dialog" aria-labelledby="disk-policy-heading">
+      <h2 id="disk-policy-heading">Atur pemangkasan disk</h2>
+      <p id="disk-policy-name"></p>
+      <form id="disk-policy-form">
+        <label>Batas atas · mulai menghapus (%)
+          <input name="start" type="number" min="0" max="99" step="1" required>
+        </label>
+        <label>Batas bawah · berhenti menghapus (%)
+          <input name="stop" type="number" min="1" max="98" step="1" required>
+        </label>
+        <p>Rekaman lama dipangkas saat mencapai batas atas. Isi 0 pada batas atas untuk menonaktifkan aturan disk.</p>
+        <p id="disk-policy-error" role="alert" hidden></p>
+        <div class="camera-actions">
+          <button type="button" id="disk-policy-cancel">Batal</button>
+          <button type="submit" class="primary">Simpan batas</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="camera-editor" aria-labelledby="camera-editor-heading">
+      <h2 id="camera-editor-heading">Tambah kamera</h2>
+      <form id="camera-form">
+        <p id="camera-editor-loading" role="status" hidden>Memuat data kamera…</p>
+        <div id="camera-editor-fields">
+          <label>Nama
+            <input name="name" maxlength="80" required>
+          </label>
+          <label>Grup kamera
+            <select id="camera-group-select"><option value="">Tanpa grup</option><option value="__new__">Buat grup baru…</option></select>
+          </label>
+          <label id="new-camera-group-row" hidden>Nama grup baru
+            <input id="new-camera-group" maxlength="50" placeholder="Contoh: Toko Depan">
+          </label>
+          <label>Urutan kamera
+            <input name="live_order" type="number" min="1" max="2147483647" step="1" placeholder="Otomatis">
+          </label>
+          <label class="camera-field-wide">URL RTSP Record
+            <input name="url" type="url" maxlength="2048" placeholder="rtsp://192.168.1.10:554/Streaming/Channels/101"
+              autocomplete="off" spellcheck="false" autocapitalize="off" required>
+          </label>
+          <label class="camera-field-wide">URL RTSP Live
+            <input name="live_url" type="url" maxlength="2048" placeholder="rtsp://192.168.1.10:554/Streaming/Channels/102"
+              autocomplete="off" spellcheck="false" autocapitalize="off" required>
+          </label>
+          <label id="camera-edit-note" class="camera-field-wide" hidden>
+            <input type="checkbox" id="show-camera-urls"> Tampilkan URL
+          </label>
+          <fieldset class="camera-field-wide">
+            <legend>Penyimpanan rekaman</legend>
+            <label>Disk <select name="storage" required></select></label>
+            <label>Folder induk
+              <input name="folder" maxlength="240"
+                placeholder="Contoh: rumah/depan">
+            </label>
+            <button type="button" id="browse-recording-folders">Pilih folder</button>
+            <p>Ketik nama untuk membuat folder baru. Dashboard membuat subfolder dengan nama kamera.</p>
+            <label>Simpan rekaman (hari)
+              <input name="retention_days" type="number" min="0" max="3650" step="1" value="0" required>
+            </label>
+            <p>0 berarti tanpa batas umur. Batas kapasitas disk tetap berlaku.</p>
+          </fieldset>
+        </div>
+        <p id="camera-registration-error" role="alert" hidden></p>
+        <div class="camera-actions">
+          <button type="button" id="cancel-camera-edit">Batal</button>
+          <button type="submit" class="primary" disabled>Simpan kamera</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="folder-browser" aria-labelledby="folder-browser-heading">
+      <h2 id="folder-browser-heading">Pilih folder induk</h2>
+      <p id="folder-browser-path"></p>
+      <select id="folder-browser-list" size="7" aria-label="Daftar folder"></select>
+      <p id="folder-browser-status" role="status" hidden></p>
+      <div class="camera-actions">
+        <button type="button" id="folder-browser-back">Ke folder induk</button>
+        <button type="button" id="folder-browser-open">Buka subfolder</button>
+        <button type="button" id="folder-browser-use">Gunakan folder</button>
+        <button type="button" id="folder-browser-cancel">Batal</button>
+      </div>
+    </dialog>
+    <dialog id="camera-delete-dialog" aria-labelledby="camera-delete-heading">
+      <form method="dialog">
+        <h2 id="camera-delete-heading">Hapus kamera?</h2>
+        <p id="camera-delete-message"></p>
+        <div class="camera-actions">
+          <button value="cancel" autofocus>Batal</button>
+          <button value="delete" data-action="delete">Hapus kamera</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="camera-share-dialog" aria-labelledby="camera-share-heading">
+      <h2 id="camera-share-heading">Bagikan kamera</h2>
+      <p id="camera-share-status" role="status"></p>
+      <div id="camera-share-addresses" hidden>
+        <label for="camera-share-source">Sumber</label>
+        <select id="camera-share-source">
+          <option value="live">Live</option>
+          <option value="record">Rekam</option>
+        </select>
+        <label for="camera-share-rtsp">RTSP</label>
+        <div class="share-address">
+          <input id="camera-share-rtsp" readonly spellcheck="false" autocomplete="off">
+          <button type="button" data-copy="camera-share-rtsp" aria-label="Salin alamat RTSP">Salin</button>
+        </div>
+        <label for="camera-share-webrtc">WebRTC</label>
+        <div class="share-address">
+          <input id="camera-share-webrtc" readonly spellcheck="false" autocomplete="off">
+          <button type="button" data-copy="camera-share-webrtc" aria-label="Salin alamat WebRTC">Salin</button>
+        </div>
+        <label for="camera-share-mse">MSE</label>
+        <div class="share-address">
+          <input id="camera-share-mse" readonly spellcheck="false" autocomplete="off">
+          <button type="button" data-copy="camera-share-mse" aria-label="Salin alamat MSE">Salin</button>
+        </div>
+        <label for="camera-share-hls">HLS (.m3u8)</label>
+        <div class="share-address">
+          <input id="camera-share-hls" readonly spellcheck="false" autocomplete="off">
+          <button type="button" data-copy="camera-share-hls" aria-label="Salin alamat HLS">Salin</button>
+        </div>
+        <label id="camera-share-auto-label" for="camera-share-auto" hidden>Home Assistant (Otomatis)</label>
+        <div id="camera-share-auto-row" class="share-address" hidden>
+          <input id="camera-share-auto" readonly spellcheck="false" autocomplete="off">
+          <button type="button" data-copy="camera-share-auto" aria-label="Salin tautan Home Assistant">Salin</button>
+        </div>
+        <details id="camera-share-ha-card">
+          <summary>Home Assistant · WebRTC Camera</summary>
+          <div class="ha-card-fields">
+            <p>Tambahkan stream ke go2rtc yang dipakai WebRTC Camera. Jika file sudah punya bagian streams, gabungkan entri kamera ke bagian itu.</p>
+            <label>Nama stream go2rtc
+              <input id="camera-share-ha-stream" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="homegarasi_live">
+            </label>
+            <label class="ha-mjpeg"><input id="camera-share-ha-mjpeg" type="checkbox"> Cadangan MJPEG (perlu FFmpeg di go2rtc)</label>
+            <label>Konfigurasi go2rtc.yaml
+              <textarea id="camera-share-go2rtc-yaml" rows="4" readonly spellcheck="false"></textarea>
+            </label>
+            <button type="button" data-copy="camera-share-go2rtc-yaml">Salin konfigurasi go2rtc</button>
+            <label>YAML kartu WebRTC Camera
+              <textarea id="camera-share-ha-yaml" rows="3" readonly spellcheck="false"></textarea>
+            </label>
+            <button type="button" data-copy="camera-share-ha-yaml">Salin YAML</button>
+          </div>
+        </details>
+        <button type="button" id="camera-share-rotate">Ganti kunci web</button>
+      </div>
+      <form method="dialog" class="camera-actions"><button autofocus>Tutup</button></form>
+    </dialog>
+    <dialog id="user-dialog" aria-labelledby="user-dialog-heading">
+      <h2 id="user-dialog-heading">Tambah pengguna</h2>
+      <form id="user-form">
+        <label>Username
+          <input name="username" maxlength="64" autocomplete="off" required>
+        </label>
+        <label>Kata sandi
+          <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72">
+        </label>
+        <label>Akses
+          <select name="role"><option value="group">Grup tertentu</option><option value="superadmin">Superadmin</option></select>
+        </label>
+        <fieldset id="user-group-field">
+          <legend>Grup yang bisa diakses</legend>
+          <div id="user-groups"></div>
+        </fieldset>
+        <label class="user-checkbox"><input type="checkbox" name="disabled"> Nonaktifkan akun</label>
+        <p id="user-error" role="alert" hidden></p>
+        <div class="camera-actions">
+          <button type="button" id="user-cancel">Batal</button>
+          <button type="submit" class="primary">Simpan</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="live-player" aria-labelledby="live-player-title">
+      <header class="section-heading">
+        <h2 id="live-player-title"></h2>
+        <div class="live-view-actions">
+          <span id="live-player-mode" aria-live="polite"></span>
+          <button type="button" id="live-player-retry" hidden>Coba lagi</button>
+          <button type="button" id="live-preview-fullscreen" hidden>Layar penuh</button>
+          <form method="dialog"><button autofocus>Tutup</button></form>
+        </div>
+      </header>
+      <video id="live-player-video" controls autoplay muted playsinline></video>
+      <img id="live-player-image" alt="" hidden>
+      <p id="live-player-status" role="status"></p>
+    </dialog>
+    <dialog id="playback-dialog" aria-labelledby="playback-title">
+      <header class="section-heading">
+        <h2 id="playback-title"></h2>
+        <form method="dialog"><button autofocus>Tutup</button></form>
+      </header>
+      <video id="playback-video" controls playsinline preload="metadata"></video>
+      <div class="playback-actions">
+        <p id="playback-video-status" role="status" hidden></p>
+        <a id="playback-download" class="playback-download" download>Download</a>
+      </div>
+    </dialog>
+  </main>
+  <script>
+    localizeUI(document);
+    const appNavigation = document.querySelector('#app-navigation');
+    const navSecondary = document.querySelector('#nav-secondary');
+    const navMore = document.querySelector('#nav-more');
+    const navDismiss = document.querySelector('#nav-dismiss');
+    const smallNavigation = matchMedia('(max-width: 800px)');
+    const dashboardTabs = [...appNavigation.querySelectorAll('nav button[data-path]')];
+
+    function showMoreNavigation(open, returnFocus = false) {
+      const wasOpen = navMore.getAttribute('aria-expanded') === 'true';
+      appNavigation.dataset.menuOpen = String(open);
+      navMore.setAttribute('aria-expanded', String(open));
+      navDismiss.hidden = !open;
+      if (open) {
+        (navSecondary.querySelector('[aria-pressed="true"]') || navSecondary.querySelector('button:not([hidden])'))?.focus();
+      } else if (wasOpen && returnFocus && smallNavigation.matches) {
+        navMore.focus();
+      }
+    }
+
+    navMore.addEventListener('click', () => showMoreNavigation(navMore.getAttribute('aria-expanded') !== 'true'));
+    navDismiss.addEventListener('click', () => showMoreNavigation(false, true));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && navMore.getAttribute('aria-expanded') === 'true') {
+        event.preventDefault();
+        showMoreNavigation(false, true);
+      }
+    });
+    smallNavigation.addEventListener('change', () => showMoreNavigation(false));
+
+    function showDashboardTab(activeTab) {
+      if (activeTab.getAttribute('aria-pressed') === 'true') return;
+      document.body.classList.toggle('dashboard-live', activeTab.id === 'live-tab');
+      for (const tab of dashboardTabs) {
+        const selected = tab === activeTab;
+        tab.setAttribute('aria-pressed', String(selected));
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+      }
+      navMore.dataset.active = String(navSecondary.contains(activeTab));
+      document.title = activeTab.textContent.trim() + ' · MAXsi NVR';
+      document.dispatchEvent(new Event('dashboard-panel-changed'));
+    }
+
+    function selectDashboardPath() {
+      const legacySettings = location.pathname === '/' && location.hash === '#settings';
+      const path = legacySettings ? '/settings' : location.pathname.replace(/\/$/, '');
+      const requestedTab = dashboardTabs.find(tab => tab.dataset.path === path && !tab.hidden);
+      const activeTab = requestedTab || document.querySelector(activeAccount.superadmin ? '#recordings-tab' : '#live-tab');
+      if (location.pathname !== activeTab.dataset.path) {
+        history.replaceState(null, '', activeTab.dataset.path + (requestedTab ? location.search : ''));
+      }
+      showDashboardTab(activeTab);
+    }
+
+    for (const tab of dashboardTabs) {
+      tab.addEventListener('click', () => {
+        if (!activeAccount || tab.hidden) return;
+        showMoreNavigation(false, navSecondary.contains(tab));
+        if (location.pathname !== tab.dataset.path) history.pushState(null, '', tab.dataset.path);
+        showDashboardTab(tab);
+      });
+    }
+
+    window.addEventListener('popstate', () => {
+      if (!activeAccount) return;
+      showMoreNavigation(false);
+      selectDashboardPath();
+    });
+
+    const notice = document.querySelector('#notice');
+    const grid = document.querySelector('#cameras');
+    const cards = new Map();
+    const cameraNames = new Intl.Collator(uiLanguage, {numeric: true, sensitivity: 'base'});
+    const changedDetection = new Map();
+    const busy = new Set();
+    const gib = new Intl.NumberFormat(uiLanguage, {maximumFractionDigits: 1});
+    const connectionStatus = document.querySelector('#connection-status');
+    let token = '';
+    let cameraList = null;
+    let activeAccount;
+    const homeAssistantSection = document.querySelector('#home-assistant-settings');
+    const homeAssistantForm = document.querySelector('#home-assistant-form');
+    const homeAssistantFields = homeAssistantForm.querySelector('fieldset');
+    const homeAssistantStatus = document.querySelector('#home-assistant-status');
+    const telegramSection = document.querySelector('#telegram-settings');
+    const telegramForm = document.querySelector('#telegram-form');
+    const telegramFields = telegramForm.querySelector('fieldset');
+    const telegramStatus = document.querySelector('#telegram-status');
+    const telegramTest = document.querySelector('#telegram-test');
+
+    let telegramBusy = false;
+    let homeAssistantBusy = false;
+
+    async function homeAssistantRequest(save = false) {
+      if (homeAssistantBusy) return;
+      homeAssistantBusy = true;
+      homeAssistantFields.disabled = true;
+      homeAssistantStatus.textContent = '';
+      try {
+        const {enabled, origin} = homeAssistantForm.elements;
+        const response = await fetch('/api/settings/home-assistant', save ? {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'X-CCTV-Token': token},
+          body: JSON.stringify({enabled: enabled.checked, origin: origin.value})
+        } : undefined);
+        if (response.status === 401) return location.reload();
+        const data = await response.json();
+        if (!response.ok) throw new Error(tr(data.error));
+        enabled.checked = data.enabled;
+        origin.value = data.origin;
+        homeAssistantForm.dataset.loaded = 'true';
+        if (save) homeAssistantStatus.textContent = tr('Pengaturan Home Assistant tersimpan');
+      } catch (error) {
+        homeAssistantStatus.textContent = error.message;
+      } finally {
+        homeAssistantBusy = false;
+        homeAssistantFields.disabled = !homeAssistantForm.dataset.loaded;
+      }
+    }
+
+    async function telegramRequest(action) {
+      if (telegramBusy) return;
+      telegramBusy = true;
+      telegramFields.disabled = true;
+      telegramStatus.textContent = '';
+      try {
+        const headers = {'X-CCTV-Token': token};
+        const options = {headers};
+        let endpoint = '/api/settings/telegram';
+        if (action !== 'load') options.method = 'POST';
+        if (action === 'test') endpoint += '/test';
+        const fields = telegramForm.elements;
+        if (action === 'save') {
+          headers['Content-Type'] = 'application/json';
+          options.body = JSON.stringify({
+            enabled: fields.enabled.checked, offline: fields.offline.checked,
+            detection: fields.detection.checked, chat_id: fields.chat_id.value, bot_token: fields.bot_token.value
+          });
+        }
+        const response = await fetch(endpoint, options);
+        if (response.status === 401) return location.reload();
+        const data = await response.json();
+        if (!response.ok) throw new Error(tr(data.error));
+        if (action === 'load') {
+          for (const name of ['enabled', 'offline', 'detection']) fields[name].checked = data[name];
+          telegramForm.dataset.loaded = 'true';
+          fields.chat_id.value = data.chat_id;
+          fields.bot_token.placeholder = data.has_token ? tr('Token tersimpan') : '';
+        } else if (action === 'save') {
+          if (fields.bot_token.value.trim()) fields.bot_token.placeholder = tr('Token tersimpan');
+          fields.bot_token.value = '';
+          telegramStatus.textContent = tr('Pengaturan Telegram tersimpan');
+        } else {
+          telegramStatus.textContent = tr('Pesan uji terkirim');
+        }
+      } catch (error) {
+        telegramStatus.textContent = error.message;
+        if (action === 'load') return;
+      } finally {
+        telegramBusy = false;
+        telegramFields.disabled = action === 'load' && !telegramForm.dataset.loaded;
+      }
+    }
+
+    document.addEventListener('dashboard-panel-changed', () => {
+      if (!activeAccount?.superadmin || document.querySelector('#settings-panel').hidden) return;
+      homeAssistantSection.hidden = false;
+      homeAssistantRequest();
+      telegramSection.hidden = false;
+      telegramRequest('load');
+    });
+    homeAssistantForm.addEventListener('submit', event => {
+      event.preventDefault();
+      homeAssistantRequest(true);
+    });
+    telegramForm.addEventListener('submit', event => {
+      event.preventDefault();
+      telegramRequest('save');
+    });
+    telegramTest.addEventListener('click', () => telegramRequest('test'));
+    let loading = false;
+    const groupPicker = document.querySelector('#group-picker');
+    const diskDialog = document.querySelector('#disk-policy-dialog');
+    const diskForm = document.querySelector('#disk-policy-form');
+    const diskError = document.querySelector('#disk-policy-error');
+    const diskCancel = document.querySelector('#disk-policy-cancel');
+    const diskSubmit = diskForm.querySelector('button[type=submit]');
+    let selectedDisk = '';
+    let savingDisk = false;
+    const cameraForm = document.querySelector('#camera-form');
+    const cameraGroup = document.querySelector('#camera-group-select');
+    const newCameraGroup = document.querySelector('#new-camera-group');
+    const newCameraGroupRow = document.querySelector('#new-camera-group-row');
+    const registration = document.querySelector('#camera-registration');
+    const cameraDialog = document.querySelector('#camera-editor');
+    const cameraHeading = document.querySelector('#camera-editor-heading');
+    const cameraFields = document.querySelector('#camera-editor-fields');
+    const cameraLoading = document.querySelector('#camera-editor-loading');
+    const cameraCancel = document.querySelector('#cancel-camera-edit');
+    const cameraSubmit = cameraForm.querySelector('button[type="submit"]');
+    const cameraError = document.querySelector('#camera-registration-error');
+    const cameraShowURLs = document.querySelector('#show-camera-urls');
+    const cameraStorage = cameraForm.elements.storage;
+    const cameraFolder = cameraForm.elements.folder;
+    const browseFolders = document.querySelector('#browse-recording-folders');
+    const folderBrowser = document.querySelector('#folder-browser');
+    const folderItems = document.querySelector('#folder-browser-list');
+    const folderStatus = document.querySelector('#folder-browser-status');
+    const folderBack = document.querySelector('#folder-browser-back');
+    const openSubfolder = document.querySelector('#folder-browser-open');
+    const useFolder = document.querySelector('#folder-browser-use');
+    const deleteDialog = document.querySelector('#camera-delete-dialog');
+    const shareDialog = document.querySelector('#camera-share-dialog');
+    const shareStatus = document.querySelector('#camera-share-status');
+    const shareAddresses = document.querySelector('#camera-share-addresses');
+    const shareSource = document.querySelector('#camera-share-source');
+    const shareRotate = document.querySelector('#camera-share-rotate');
+    const shareHACard = document.querySelector('#camera-share-ha-card');
+    const shareHAStream = document.querySelector('#camera-share-ha-stream');
+    const shareHAMjpeg = document.querySelector('#camera-share-ha-mjpeg');
+    const shareGo2rtcYAML = document.querySelector('#camera-share-go2rtc-yaml');
+    const shareHAYAML = document.querySelector('#camera-share-ha-yaml');
+    const shareHACopyButtons = shareHACard.querySelectorAll('button[data-copy]');
+    let shareRequest;
+    let shareLinks;
+    let shareHAStreams;
+    let sharedCameraID = '';
+    let deleteCandidate = '';
+    let editingCamera = '';
+    let savingCamera = false;
+    let editorRequest;
+    let defaultStorage = '';
+    let storageOptions = '';
+    let folderRequest;
+    let folderDisk = '';
+    let folderParent = '';
+    let groupChoices = new Map();
+    let groupOptions = '';
+
+    function showNewGroupField() {
+      const creating = cameraGroup.value === '__new__';
+      newCameraGroupRow.hidden = !creating;
+      newCameraGroup.required = creating;
+    }
+
+    function renderGroups(cameras) {
+      const groups = new Map(cameras.filter(camera => camera.group)
+        .map(camera => [camera.group, camera.group_label || camera.group]));
+      for (const group of activeAccount.groups || []) {
+        if (group.id && !groups.has(group.id)) groups.set(group.id, group.label);
+      }
+      const choices = [...groups].sort((a, b) => a[1].localeCompare(b[1], 'id'));
+      const ungrouped = activeAccount.superadmin || activeAccount.groups?.some(group => group.id === '');
+      const signature = JSON.stringify([choices, ungrouped, activeAccount.superadmin]);
+      if (groupOptions === signature) return;
+      groupOptions = signature;
+      groupChoices = groups;
+      const filter = groupPicker.value;
+      const selected = cameraGroup.value;
+      groupPicker.replaceChildren(new Option(tr('Semua kamera'), 'all'),
+        ...choices.map(([id, label]) => new Option(label, id)));
+      if (groups.has(filter)) groupPicker.value = filter;
+      cameraGroup.replaceChildren(
+        ...(ungrouped ? [new Option(tr('Tanpa grup'), '')] : []),
+        ...choices.map(([id, label]) => new Option(label, id)),
+        ...(activeAccount.superadmin ? [new Option(tr('Buat grup baru…'), '__new__')] : []));
+      if (selected === '__new__' || groups.has(selected)) cameraGroup.value = selected;
+      showNewGroupField();
+    }
+
+    function filterCameraCards() {
+      const selected = groupPicker.value;
+      for (const camera of cameraList || []) {
+        const card = cards.get(camera.id);
+        if (card) card.hidden = selected !== 'all' && camera.group !== selected;
+      }
+    }
+
+    function setCameraForm(camera) {
+      cameraForm.reset();
+      cameraError.hidden = true;
+      editingCamera = camera?.id || '';
+      cameraHeading.textContent = camera ? tr('Edit kamera') : tr('Tambah kamera');
+      cameraSubmit.textContent = camera ? tr('Simpan perubahan') : tr('Simpan kamera');
+      document.querySelector('#camera-edit-note').hidden = !camera;
+      cameraForm.elements.url.type = camera ? 'password' : 'url';
+      cameraForm.elements.live_url.type = camera ? 'password' : 'url';
+      cameraForm.elements.url.required = !camera;
+      cameraForm.elements.live_url.required = !camera;
+      cameraStorage.value = camera?.storage || defaultStorage;
+      cameraForm.elements.retention_days.value = camera?.retention_days ?? 0;
+      cameraForm.elements.live_order.value = camera?.live_order || '';
+      cameraGroup.value = camera ? (cameraList.find(item => item.id === camera.id)?.group || '') :
+        (cameraGroup.options[0]?.value || '');
+      showNewGroupField();
+      if (camera) {
+        cameraForm.elements.name.value = camera.name;
+        cameraForm.elements.url.value = camera.url;
+        cameraForm.elements.live_url.value = camera.live_url;
+        cameraFolder.value = camera.folder || '';
+      }
+      cameraFields.hidden = cameraSubmit.hidden = false;
+      cameraSubmit.disabled = false;
+    }
+
+    async function loadRecordingFolders(parent) {
+      folderRequest?.abort();
+      const request = new AbortController();
+      folderRequest = request;
+      folderItems.replaceChildren();
+      folderStatus.textContent = tr('Memuat folder…');
+      folderStatus.hidden = false;
+      folderBack.disabled = openSubfolder.disabled = useFolder.disabled = true;
+      try {
+        const response = await fetch('/api/storage/' + encodeURIComponent(folderDisk) +
+          '/folders?parent=' + encodeURIComponent(parent), {signal: request.signal});
+        if (response.status === 401) return location.reload();
+        const folders = await response.json();
+        if (!response.ok) throw new Error(tr(folders.error));
+        if (request.signal.aborted) return;
+        folderParent = parent;
+        document.querySelector('#folder-browser-path').textContent = folderDisk + ' / ' + parent;
+        folderItems.replaceChildren(...folders.map(folder => new Option(folder.split('/').at(-1), folder)));
+        folderItems.selectedIndex = -1;
+        folderStatus.textContent = tr('Tidak ada subfolder.');
+        folderStatus.hidden = folders.length > 0;
+        useFolder.disabled = false;
+      } catch (error) {
+        if (!request.signal.aborted) {
+          folderStatus.textContent = error.message || tr('Folder tidak dapat dimuat.');
+          folderStatus.hidden = false;
+        }
+      } finally {
+        if (!request.signal.aborted) folderBack.disabled = !folderParent;
+      }
+    }
+
+    async function openCameraEditor(id) {
+      if (savingCamera || cameraDialog.open || !token) return;
+      editorRequest?.abort();
+      const request = new AbortController();
+      editorRequest = request;
+      cameraHeading.textContent = tr('Edit kamera');
+      cameraError.hidden = true;
+      cameraFields.hidden = cameraSubmit.hidden = true;
+      cameraLoading.hidden = false;
+      cameraDialog.showModal();
+      try {
+        const response = await fetch('/api/cameras/' + encodeURIComponent(id), {
+          headers: {'X-CCTV-Token': token}, signal: request.signal
+        });
+        if (response.status === 401) return location.reload();
+        const data = await response.json();
+        if (!response.ok) throw new Error(tr(data.error));
+        if (request.signal.aborted || editorRequest !== request || !cameraDialog.open) return;
+        setCameraForm({...data, id});
+        if (document.activeElement === cameraCancel) cameraForm.elements.name.focus();
+      } catch (error) {
+        if (request.signal.aborted || editorRequest !== request || !cameraDialog.open) return;
+        cameraError.textContent = error.message || tr('Data kamera tidak dapat dimuat.');
+        cameraError.hidden = false;
+      } finally {
+        if (editorRequest === request) {
+          editorRequest = null;
+          cameraLoading.hidden = true;
+        }
+      }
+    }
+
+    async function shareCamera(camera) {
+      if (!token || shareDialog.open) return;
+      const request = new AbortController();
+      shareRequest = request;
+      shareAddresses.hidden = true;
+      shareSource.disabled = shareRotate.disabled = false;
+      sharedCameraID = camera.id;
+      shareStatus.textContent = tr('Memuat alamat…');
+      document.querySelector('#camera-share-heading').textContent = camera.label;
+      shareHACard.open = false;
+      const name = camera.label.toLowerCase().normalize('NFKD').replace(/\p{Mark}/gu, '')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const baseName = name || 'kamera';
+      shareHAStreams = {
+        live: {name: baseName + '_live', mjpeg: false},
+        record: {name: baseName + '_record', mjpeg: false}
+      };
+      shareDialog.showModal();
+      try {
+        const response = await fetch('/api/share/' + encodeURIComponent(camera.id), {
+          headers: {'X-CCTV-Token': token}, signal: request.signal
+        });
+        if (response.status === 401) return location.reload();
+        const data = await response.json();
+        if (request.signal.aborted) return;
+        if (!response.ok) throw new Error(tr(data.error));
+        shareLinks = data;
+        shareSource.value = 'live';
+        renderShareLinks();
+        shareAddresses.hidden = false;
+      } catch (error) {
+        if (!request.signal.aborted) shareStatus.textContent = error.message || tr('Alamat tidak dapat dimuat.');
+      }
+    }
+
+    function renderShareLinks() {
+      if (!shareLinks) return;
+      const links = shareLinks.sources[shareSource.value];
+      for (const kind of ['rtsp', 'webrtc', 'mse', 'hls']) {
+        const address = new URL(links[kind], location.origin);
+        if (kind === 'rtsp' && shareLinks.use_browser_host) address.hostname = location.hostname;
+        document.querySelector('#camera-share-' + kind).value = address.href;
+      }
+      document.querySelector('#camera-share-auto-label').hidden =
+        document.querySelector('#camera-share-auto-row').hidden = !links.auto;
+      document.querySelector('#camera-share-auto').value = links.auto ? new URL(links.auto, location.origin).href : '';
+      const stream = shareHAStreams[shareSource.value];
+      shareHAStream.value = stream.name;
+      shareHAMjpeg.checked = stream.mjpeg;
+      renderHomeAssistantYAML();
+      shareStatus.textContent = '';
+    }
+
+    function renderHomeAssistantYAML() {
+      const name = shareHAStream.value.trim();
+      const valid = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(name);
+      shareHAStream.setAttribute('aria-invalid', String(!valid));
+      for (const button of shareHACopyButtons) button.disabled = !valid;
+      if (!valid) {
+        shareGo2rtcYAML.value = shareHAYAML.value = '';
+        return;
+      }
+      const rtsp = document.querySelector('#camera-share-rtsp').value;
+      const quotedName = JSON.stringify(name);
+      const mjpeg = shareHAMjpeg.checked;
+      const sources = ['streams:', '  ' + quotedName + ':', '    - ' + JSON.stringify(rtsp)];
+      if (mjpeg) sources.push('    - ' + JSON.stringify('ffmpeg:' + name + '#video=mjpeg'));
+      shareGo2rtcYAML.value = sources.join('\n');
+      shareHAYAML.value = 'type: custom:webrtc-camera\nurl: ' + quotedName + '\nmode: webrtc,mse' + (mjpeg ? ',mjpeg' : '');
+    }
+
+    async function rotateShareKey() {
+      if (!shareLinks || !sharedCameraID || shareRotate.disabled) return;
+      const source = shareSource.value;
+      const label = source === 'record' ? tr('Rekam') : 'Live';
+      if (!window.confirm(tr('Ganti kunci web ') + label + tr('? Tautan web lama untuk sumber ini akan berhenti berlaku.'))) return;
+      const request = shareRequest;
+      shareSource.disabled = shareRotate.disabled = true;
+      shareStatus.textContent = tr('Mengganti kunci web…');
+      try {
+        const response = await fetch('/api/share/' + encodeURIComponent(sharedCameraID) + '/rotate', {
+          method: 'POST', headers: {'Content-Type': 'application/json', 'X-CCTV-Token': token},
+          body: JSON.stringify({source}), signal: request.signal
+        });
+        if (response.status === 401) return location.reload();
+        const data = await response.json();
+        if (request.signal.aborted) return;
+        if (!response.ok) throw new Error(tr(data.error));
+        shareLinks = data;
+        renderShareLinks();
+        shareStatus.textContent = tr('Kunci web ') + label + tr(' sudah diganti.');
+      } catch (error) {
+        if (!request.signal.aborted) shareStatus.textContent = error.message || tr('Kunci web tidak dapat diganti.');
+      } finally {
+        if (shareRequest === request) shareSource.disabled = shareRotate.disabled = false;
+      }
+    }
+
+    function renderStorage(disks) {
+      const container = document.querySelector('#disk');
+      document.querySelector('#disk-count').textContent = disks.length + ' disk';
+      const rows = disks.map(disk => {
+        const row = document.createElement('div');
+        row.className = 'disk-row';
+        row.dataset.pressure = disk.pruning;
+        const heading = document.createElement('div');
+        heading.className = 'disk-head';
+        const name = document.createElement('strong');
+        name.textContent = disk.name;
+        const percent = document.createElement('span');
+        percent.className = 'disk-percent';
+        percent.textContent = disk.total ? gib.format(disk.used / disk.total * 100) + '%' : '—';
+        const actions = document.createElement('div');
+        actions.className = 'disk-head-actions';
+        const settings = document.createElement('button');
+        settings.type = 'button';
+        settings.textContent = tr('Atur');
+        settings.setAttribute('aria-label', tr('Atur pemangkasan ') + disk.name);
+        settings.onclick = () => openDiskPolicy(disk);
+        actions.append(percent, settings);
+        heading.append(name, actions);
+        row.append(heading);
+        if (disk.total) {
+          const usage = document.createElement('progress');
+          usage.max = 100;
+          usage.value = disk.used / disk.total * 100;
+          usage.setAttribute('aria-label', tr('Persentase terpakai ') + disk.name);
+          row.append(usage);
+        }
+        const detail = document.createElement('p');
+        detail.className = 'disk-detail';
+        detail.textContent = disk.total
+          ? gib.format(disk.used / 2 ** 30) + ' / ' + gib.format(disk.total / 2 ** 30) + ' GiB'
+          : tr('Disk tidak tersedia');
+        row.append(detail);
+        if (disk.total) {
+          const limit = document.createElement('p');
+          limit.className = 'disk-policy';
+          limit.textContent = !disk.limit ? tr('Pemangkasan kapasitas OFF') :
+            disk.pruning ? tr('Pemangkasan menuju ') + disk.prune_to + tr('% jika ada rekaman lama') :
+            tr('Pangkas ') + disk.limit + '% → ' + disk.prune_to + '%';
+          limit.classList.toggle('disk-full', disk.pruning);
+          row.append(limit);
+        }
+        return row;
+      });
+      container.replaceChildren(...rows);
+    }
+
+    function validateDiskFields() {
+      const start = Number(diskForm.elements.start.value);
+      const stop = diskForm.elements.stop;
+      stop.disabled = start === 0;
+      stop.setCustomValidity(start > 0 && stop.value && Number(stop.value) >= start
+        ? tr('Batas bawah harus lebih rendah dari batas atas.') : '');
+    }
+
+    function openDiskPolicy(disk) {
+      if (savingDisk) return;
+      selectedDisk = disk.name;
+      document.querySelector('#disk-policy-name').textContent = disk.name;
+      diskForm.elements.start.value = disk.limit;
+      diskForm.elements.stop.value = disk.prune_to || 80;
+      diskError.hidden = true;
+      validateDiskFields();
+      diskDialog.showModal();
+    }
+
+    function renderOverview(cameras) {
+      document.querySelector('#metric-cameras').textContent = cameras.length;
+      document.querySelector('#metric-recording').textContent = cameras.filter(camera => camera.status === 'Merekam').length;
+      document.querySelector('#metric-live').textContent = cameras.filter(camera => camera.live_enabled).length;
+      document.querySelector('#metric-offline').textContent = cameras.filter(camera => camera.offline).length;
+    }
+
+    function setConnection(state, label) {
+      if (connectionStatus.dataset.state === state) return;
+      connectionStatus.dataset.state = state;
+      connectionStatus.textContent = tr(label);
+    }
+
+    function renderDetectionIcon(button, camera) {
+      const enabled = Boolean(camera.detection_enabled);
+      const state = enabled ? tr('Deteksi AI ON') : tr('Deteksi AI OFF');
+      button.dataset.enabled = String(enabled);
+      button.title = state;
+      button.setAttribute('aria-label', tr('Atur deteksi AI ') + camera.label + ' · ' + state);
+    }
+
+    document.addEventListener('ai-camera-saved', ({detail}) => {
+      const camera = cameraList?.find(camera => camera.id === detail.id);
+      const icon = cards.get(detail.id)?.querySelector('.camera-detection');
+      if (!camera || !icon) return;
+      camera.detection_enabled = detail.enabled;
+      if (loading) changedDetection.set(detail.id, detail.enabled);
+      renderDetectionIcon(icon, camera);
+    });
+
+    function renderCamera(camera) {
+      if (!cards.has(camera.id)) {
+        const card = document.querySelector('#camera-card').content.firstElementChild.cloneNode(true);
+        card.addEventListener('click', event => {
+          const action = event.target.closest('button[data-action]')?.dataset.action;
+          if (!action) return;
+          const current = cameraList.find(item => item.id === camera.id);
+          if (!current) return;
+          if (action === 'delete') {
+            deleteCandidate = current.id;
+            document.querySelector('#camera-delete-message').textContent =
+              current.label + tr(' akan dihapus dari daftar. Rekam dan Live berhenti. File rekaman tetap tersimpan.');
+            deleteDialog.returnValue = '';
+            deleteDialog.showModal();
+          } else if (action === 'edit') {
+            openCameraEditor(current.id);
+          } else if (action === 'ai') {
+            document.dispatchEvent(new CustomEvent('ai-camera-request', {detail: current}));
+          } else if (action === 'share') {
+            shareCamera(current);
+          } else {
+            control(current.id, action);
+          }
+        });
+        grid.append(card);
+        cards.set(camera.id, card);
+      }
+      const card = cards.get(camera.id);
+      card.querySelector('h3').textContent = camera.label;
+      const group = card.querySelector('.camera-group');
+      group.hidden = !camera.group;
+      group.textContent = camera.group_label || camera.group;
+      card.dataset.connection = camera.connection;
+      const mark = card.querySelector('.camera-mark');
+      mark.title = {
+        online: 'Online', offline: 'Offline', stopped: tr('Berhenti'), pending: tr('Menunggu')
+      }[camera.connection];
+      mark.setAttribute('aria-label', mark.title);
+      for (const [selector, name] of [['.record-channel', camera.record_name], ['.live-channel', camera.live_name]]) {
+        const source = card.querySelector(selector);
+        source.textContent = name || '';
+        source.hidden = !name;
+      }
+      const status = card.querySelector('.status');
+      status.hidden = !camera.enabled;
+      status.textContent = camera.status === 'Mencoba ulang' || (camera.error && camera.status === 'Menunggu video')
+        ? tr('Coba ulang') : tr(camera.status);
+      status.classList.toggle('recording', camera.status === 'Merekam');
+      status.dataset.warning = camera.enabled && Boolean(camera.error);
+      const alert = card.querySelector('.camera-alert');
+      const recordError = camera.error === 'FFmpeg terputus, mencoba kembali' ? '' : camera.error;
+      alert.hidden = !camera.enabled || !recordError;
+      alert.textContent = tr(recordError) || '';
+      card.querySelector('.last').textContent = camera.last_segment || tr('Belum ada rekaman');
+      card.querySelector('.recording-path').textContent = camera.recording_path || '—';
+      card.querySelector('.retention-status').textContent = camera.retention_days
+        ? tr('Simpan ') + camera.retention_days + tr(' hari') : tr('Tanpa batas umur');
+      for (const button of card.querySelectorAll('button')) {
+        if (button.dataset.power) {
+          const live = button.dataset.power === 'live';
+          const enabled = live ? camera.live_enabled : camera.enabled;
+          button.dataset.action = live ? (enabled ? 'live-off' : 'live-on') : (enabled ? 'stop' : 'start');
+          button.setAttribute('aria-label', (live ? 'Live ' : tr('Rekam ')) + camera.label);
+          button.setAttribute('aria-checked', String(enabled));
+          button.querySelector('.switch-value').textContent = enabled ? 'ON' : 'OFF';
+          button.disabled = busy.has(camera.id);
+          continue;
+        }
+        const action = button.dataset.action;
+        if (action === 'ai' || action === 'share') {
+          if (action === 'ai') renderDetectionIcon(button, camera);
+          button.disabled = false;
+          continue;
+        }
+        if (action === 'delete' || action === 'edit') {
+          button.hidden = !camera.managed;
+          button.disabled = busy.has(camera.id);
+          continue;
+        }
+        button.disabled = busy.has(camera.id) || !camera.enabled;
+      }
+    }
+
+    async function refresh() {
+      if (loading || busy.size) return;
+      loading = true;
+      try {
+        const response = await fetch('/api/status');
+        if (response.status === 401) return location.reload();
+        const data = await response.json();
+        if (!response.ok) throw new Error(tr(data.error));
+        token = data.token;
+        activeAccount = data.account;
+        document.querySelector('#recordings-tab').hidden = !activeAccount.superadmin;
+        document.querySelector('#storage-tab').hidden = !activeAccount.superadmin;
+        document.querySelector('#users-tab').hidden = !activeAccount.superadmin;
+        document.querySelector('#ai-tab').hidden = !activeAccount.superadmin;
+        document.querySelector('#backup-tab').hidden = !activeAccount.superadmin;
+        navMore.hidden = navSecondary.hidden = false;
+        setConnection('online', tr('Server terhubung'));
+        cameraList = data.cameras.sort((a, b) =>
+          (a.live_order || Number.MAX_SAFE_INTEGER) - (b.live_order || Number.MAX_SAFE_INTEGER) ||
+          cameraNames.compare(a.label, b.label) || cameraNames.compare(a.id, b.id));
+        for (const camera of cameraList) {
+          if (changedDetection.has(camera.id)) camera.detection_enabled = changedDetection.get(camera.id);
+        }
+        selectDashboardPath();
+        document.dispatchEvent(new Event('cameras-loaded'));
+        if (!activeAccount.superadmin) {
+          if (notice.dataset.source === 'refresh') notice.textContent = '';
+          return;
+        }
+        const currentIDs = new Set(cameraList.map(camera => camera.id));
+        for (const [id, card] of cards) {
+          if (!currentIDs.has(id)) {
+            card.remove();
+            cards.delete(id);
+          }
+        }
+        const discoveryStatus = document.querySelector('#discovery-status');
+        discoveryStatus.textContent = tr(data.discovery_error) || '';
+        discoveryStatus.hidden = !data.discovery_error;
+        renderOverview(cameraList);
+        if (activeAccount.superadmin) renderStorage(data.disks);
+        defaultStorage = data.default_storage;
+        const options = JSON.stringify(data.disks.map(disk => [disk.name, !disk.total]));
+        if (options !== storageOptions) {
+          storageOptions = options;
+          const selected = cameraStorage.value || defaultStorage;
+          cameraStorage.replaceChildren(...data.disks.map(disk =>
+            new Option(disk.total ? disk.name : disk.name + tr(' (tidak terpasang)'), disk.name)));
+          cameraStorage.value = selected;
+        }
+        renderGroups(cameraList);
+        grid.dataset.empty = !data.cameras.length;
+        if (!data.cameras.length) grid.textContent = tr('Belum ada kamera. Gunakan Tambah kamera untuk mulai.');
+        if (data.cameras.length && !cards.size) grid.replaceChildren();
+        let nextCard = grid.firstElementChild;
+        for (const camera of cameraList) {
+          renderCamera(camera);
+          const card = cards.get(camera.id);
+          if (card === nextCard) nextCard = card.nextElementSibling;
+          else grid.insertBefore(card, nextCard);
+        }
+        filterCameraCards();
+        if (notice.dataset.source === 'refresh') notice.textContent = '';
+      } catch (error) {
+        setConnection('offline', 'Server terputus');
+        notice.dataset.source = 'refresh';
+        notice.textContent = error.message || tr('Dashboard tidak dapat terhubung.');
+      } finally {
+        changedDetection.clear();
+        loading = false;
+      }
+    }
+
+    async function control(id, action) {
+      if (busy.has(id)) return;
+      busy.add(id);
+      for (const button of cards.get(id).querySelectorAll('button')) button.disabled = true;
+      notice.textContent = '';
+      try {
+        const deleting = action === 'delete';
+        const resource = '/api/cameras/' + encodeURIComponent(id);
+        const response = await fetch(deleting ? resource : resource + '/' + action, {
+          method: deleting ? 'DELETE' : 'POST', headers: {'X-CCTV-Token': token}
+        });
+        if (response.status === 401) return location.reload();
+        if (!response.ok) throw new Error(tr((await response.json()).error));
+        if (deleting) {
+          if (editingCamera === id && cameraDialog.open) cameraDialog.close();
+          cards.get(id)?.remove();
+          cards.delete(id);
+          notice.dataset.source = 'control';
+          notice.textContent = tr('Kamera dihapus. File rekaman tetap tersimpan.');
+        }
+      } catch (error) {
+        notice.dataset.source = 'control';
+        notice.textContent = error.message || tr('Perintah gagal dijalankan.');
+      } finally {
+        busy.delete(id);
+        await refresh();
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 3000);
+    diskForm.addEventListener('input', validateDiskFields);
+    diskCancel.addEventListener('click', () => diskDialog.close());
+    diskDialog.addEventListener('cancel', event => {
+      if (savingDisk) event.preventDefault();
+    });
+    diskForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (savingDisk || !selectedDisk || !token) return;
+      savingDisk = diskSubmit.disabled = diskCancel.disabled = true;
+      diskError.hidden = true;
+      const start = Number(diskForm.elements.start.value);
+      try {
+        const response = await fetch('/api/storage/' + encodeURIComponent(selectedDisk) + '/policy', {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json', 'X-CCTV-Token': token},
+          body: JSON.stringify({start, stop: start === 0 ? 0 : Number(diskForm.elements.stop.value)})
+        });
+        if (response.status === 401) return location.reload();
+        if (!response.ok) throw new Error(tr((await response.json()).error));
+        diskDialog.close();
+        notice.dataset.source = 'storage';
+        notice.textContent = tr('Aturan pemangkasan ') + selectedDisk + tr(' disimpan.');
+        await refresh();
+      } catch (error) {
+        diskError.textContent = error.message || tr('Aturan pemangkasan gagal disimpan.');
+        diskError.hidden = false;
+      } finally {
+        savingDisk = diskSubmit.disabled = diskCancel.disabled = false;
+      }
+    });
+    groupPicker.addEventListener('change', filterCameraCards);
+    cameraGroup.addEventListener('change', showNewGroupField);
+    shareDialog.addEventListener('close', () => {
+      shareRequest?.abort();
+      shareLinks = null;
+      sharedCameraID = '';
+      for (const input of shareAddresses.querySelectorAll('input:not([type="checkbox"]), textarea')) input.value = '';
+    });
+    shareSource.addEventListener('change', renderShareLinks);
+    shareHACard.addEventListener('input', () => {
+      shareHAStreams[shareSource.value] = {name: shareHAStream.value, mjpeg: shareHAMjpeg.checked};
+      renderHomeAssistantYAML();
+    });
+    shareRotate.addEventListener('click', rotateShareKey);
+    shareAddresses.addEventListener('click', async event => {
+      const button = event.target.closest('button[data-copy]');
+      if (!button) return;
+      const field = document.getElementById(button.dataset.copy);
+      field.select();
+      let copied = false;
+      try {
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(field.value);
+          copied = true;
+        } else {
+          copied = document.execCommand('copy');
+        }
+      } catch {}
+      shareStatus.textContent = field instanceof HTMLTextAreaElement ?
+        tr(copied ? 'YAML disalin.' : 'YAML dipilih. Salin dengan Ctrl+C atau menu Salin.') :
+        tr(copied ? 'Alamat disalin.' : 'Alamat dipilih. Salin dengan Ctrl+C atau menu Salin.');
+    });
+    deleteDialog.addEventListener('close', () => {
+      if (deleteDialog.returnValue === 'delete' && deleteCandidate) control(deleteCandidate, 'delete');
+      deleteCandidate = '';
+    });
+    cameraCancel.addEventListener('click', () => {
+      if (!savingCamera) cameraDialog.close();
+    });
+    cameraDialog.addEventListener('cancel', event => {
+      if (savingCamera) event.preventDefault();
+    });
+    cameraDialog.addEventListener('close', () => {
+      if (cameraDialog.open) return;
+      editorRequest?.abort();
+      editorRequest = null;
+      cameraLoading.hidden = true;
+      editingCamera = '';
+      cameraForm.reset();
+    });
+    registration.addEventListener('click', () => {
+      if (savingCamera || cameraDialog.open || !token) return;
+      editorRequest?.abort();
+      editorRequest = null;
+      cameraLoading.hidden = true;
+      setCameraForm();
+      cameraDialog.showModal();
+      cameraForm.elements.name.focus();
+    });
+    browseFolders.addEventListener('click', () => {
+      if (!cameraStorage.value) return;
+      folderDisk = cameraStorage.value;
+      folderParent = '';
+      document.querySelector('#folder-browser-path').textContent = folderDisk + ' /';
+      folderBrowser.showModal();
+      loadRecordingFolders('');
+    });
+    folderItems.addEventListener('change', () => { openSubfolder.disabled = !folderItems.value; });
+    openSubfolder.addEventListener('click', () => {
+      if (folderItems.value) loadRecordingFolders(folderItems.value);
+    });
+    folderBack.addEventListener('click', () => {
+      loadRecordingFolders(folderParent.split('/').slice(0, -1).join('/'));
+    });
+    useFolder.addEventListener('click', () => {
+      cameraFolder.value = folderItems.value || folderParent;
+      folderBrowser.close();
+    });
+    document.querySelector('#folder-browser-cancel').addEventListener('click', () => folderBrowser.close());
+    folderBrowser.addEventListener('close', () => folderRequest?.abort());
+    cameraShowURLs.addEventListener('change', () => {
+      const type = cameraShowURLs.checked ? 'url' : 'password';
+      cameraForm.elements.url.type = type;
+      cameraForm.elements.live_url.type = type;
+    });
+    cameraForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (savingCamera || cameraFields.hidden || !cameraDialog.open || !token) return;
+      savingCamera = true;
+      cameraSubmit.disabled = cameraCancel.disabled = true;
+      cameraError.hidden = true;
+      const id = editingCamera;
+      try {
+        const dataToSave = Object.fromEntries(new FormData(cameraForm));
+        dataToSave.retention_days = Number(dataToSave.retention_days);
+        dataToSave.live_order = Number(dataToSave.live_order);
+        dataToSave.group = cameraGroup.value === '__new__' ? newCameraGroup.value.trim() :
+          (groupChoices.get(cameraGroup.value) || '');
+        const response = await fetch(id ? '/api/cameras/' + encodeURIComponent(id) : '/api/cameras', {
+          method: id ? 'PATCH' : 'POST',
+          headers: {'Content-Type': 'application/json', 'X-CCTV-Token': token},
+          body: JSON.stringify(dataToSave)
+        });
+        if (response.status === 401) return location.reload();
+        const data = await response.json();
+        if (!response.ok) throw new Error(tr(data.error));
+        cameraDialog.close();
+        notice.dataset.source = 'camera';
+        notice.textContent = id ? tr('Perubahan ') + data.label + tr(' disimpan.') :
+          data.label + tr(' ditambahkan dengan Rekam dan Live OFF.');
+        await refresh();
+      } catch (error) {
+        cameraError.textContent = error.message || tr('Kamera gagal ditambahkan.');
+        cameraError.hidden = false;
+      } finally {
+        savingCamera = false;
+        cameraSubmit.disabled = cameraCancel.disabled = false;
+      }
+    });
+    document.querySelector('#logout').addEventListener('click', async () => {
+      try {
+        const response = await fetch('/api/logout', {method: 'POST', headers: {'X-CCTV-Token': token}});
+        if (response.ok || response.status === 401) return location.reload();
+        throw new Error(tr((await response.json()).error));
+      } catch (error) {
+        notice.textContent = error.message || tr('Gagal keluar.');
+      }
+    });
+  </script>
+  <script src="/watch.js"></script>
+  <script src="/live.js"></script>
+  <script src="/users.js"></script>
+  <dialog id="ai-camera-dialog" aria-labelledby="ai-camera-title" aria-describedby="ai-camera-name">
+    <div class="ai-dialog-heading">
+      <h2 id="ai-camera-title">Deteksi AI</h2>
+      <p id="ai-camera-name"></p>
+    </div>
+    <form id="ai-camera-form">
+      <p id="ai-camera-status"></p>
+      <fieldset id="ai-camera-options" disabled>
+        <label class="ai-check"><input type="checkbox" name="enabled"> Aktifkan deteksi</label>
+        <label>Penyimpanan snapshot
+          <select name="storage_mode">
+            <option value="camera">Ikuti penyimpanan kamera</option>
+            <option value="custom">Pilih folder sendiri</option>
+          </select>
+        </label>
+        <div id="ai-custom-storage" hidden>
+          <label>Disk snapshot <select name="disk"></select></label>
+          <label>Folder induk <input name="folder" placeholder="snapshot" list="ai-folders"></label>
+          <datalist id="ai-folders"></datalist>
+        </div>
+        <p id="ai-storage-preview"></p>
+        <label>Masa simpan (hari) <input type="number" name="days" min="1" max="3650" step="1"></label>
+        <fieldset class="ai-classes"><legend>Objek yang dideteksi</legend><div id="ai-classes"></div></fieldset>
+        <fieldset id="ai-schedule">
+          <legend>Jadwal deteksi</legend>
+          <label class="ai-check"><input type="checkbox" name="schedule_enabled"> Gunakan jadwal mingguan</label>
+          <div id="ai-schedule-editor" hidden>
+            <p><span>Zona waktu</span> <strong id="ai-schedule-timezone"></strong></p>
+            <div class="ai-schedule-row ai-schedule-header" aria-hidden="true">
+              <span>Hari</span><span>Jam mulai</span><span>Jam selesai</span>
+            </div>
+            <div id="ai-schedule-days"></div>
+            <p>Jam selesai yang lebih awal berarti hari berikutnya. Gunakan 00:00–00:00 untuk sepanjang hari.</p>
+          </div>
+        </fieldset>
+      </fieldset>
+      <p id="ai-camera-feedback" role="status" hidden></p>
+      <div class="camera-actions ai-dialog-actions">
+        <button type="button" id="ai-camera-close" autofocus>Tutup</button>
+        <button type="submit" id="ai-camera-save" class="primary" disabled>Simpan deteksi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="ai-snapshot" class="ai-snapshot" aria-labelledby="ai-snapshot-title">
+    <div class="ai-snapshot-header">
+      <h2 id="ai-snapshot-title"></h2>
+      <form method="dialog"><button type="submit">Tutup</button></form>
+    </div>
+    <img alt="Snapshot deteksi">
+  </dialog>
+  <script src="/playback.js"></script>
+  <script src="/backup.js"></script>
+  <script src="/ai.js"></script>
+</body>
+</html>
