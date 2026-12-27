@@ -4,11 +4,11 @@ Dashboard localhost untuk melihat live kamera RTSP/RTSPS dan merekamnya ke file 
 
 Server, relay RTSP, dan pengelola perekaman ditulis dalam Go. Antarmuka browser memakai HTML, CSS, dan JavaScript. FFmpeg menjalankan perekaman dan menghasilkan gambar Live dari relay internal. go2rtc juga dapat dipakai sebagai sumber opsional.
 
-[![Tambahkan repositori MAXsi NVR ke Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fherijaya%2Fmaxsi-nvr)
+[![Buka MAXsi NVR langsung di Home Assistant](https://my.home-assistant.io/badges/supervisor_app.svg)](https://my.home-assistant.io/redirect/supervisor_app/?app=3ecad8dd_maxsi_nvr&repository_url=https%3A%2F%2Fgithub.com%2Fherijaya%2Fmaxsi-nvr)
 
-Setelah menambahkan repositori, pilih **MAXsi NVR → Install** di toko aplikasi Home Assistant.
+Badge membuka halaman MAXsi NVR. Jika Home Assistant meminta konfirmasi penambahan repositori, klik **Add**, lalu klik **Install** di halaman MAXsi NVR.
 
-Jika badge membuka App Store tanpa dialog konfirmasi, buka **⋮ → Repositories**, masukkan `https://github.com/herijaya/maxsi-nvr`, lalu klik **Add**. Kembali ke App Store, pilih **⋮ → Check for updates**, lalu cari **MAXsi NVR**.
+Jika halaman MAXsi NVR belum terbuka, buka App Store → **⋮ → Repositories**, masukkan `https://github.com/herijaya/maxsi-nvr`, lalu klik **Add**. Kembali ke App Store, pilih **⋮ → Check for updates**, lalu cari **MAXsi NVR**.
 
 ## Instalasi
 
