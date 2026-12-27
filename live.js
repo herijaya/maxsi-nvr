@@ -17,6 +17,7 @@
   const playerImage = document.querySelector('#live-player-image');
   const previewFullscreen = document.querySelector('#live-preview-fullscreen');
   const playerRetry = document.querySelector('#live-player-retry');
+  const detectionButton = document.querySelector('#camera-card').content.querySelector('.camera-detection');
   const retryDelays = [15, 30, 60, 120, 300];
   const overlayDuration = 3200;
   let playerPreview;
@@ -371,6 +372,7 @@
     caption.append(title);
     const actions = document.createElement('div');
     actions.className = 'live-caption-actions';
+    let detection = null;
     if (activeAccount?.superadmin) {
       const share = document.createElement('button');
       share.type = 'button';
@@ -382,6 +384,12 @@
       share.setAttribute('aria-controls', 'camera-share-dialog');
       share.onclick = () => shareCamera(camera);
       actions.append(share);
+      detection = detectionButton.cloneNode(true);
+      renderDetectionIcon(detection, camera);
+      detection.onclick = () => document.dispatchEvent(new CustomEvent('ai-camera-request', {
+        detail: {id: camera.id, label}
+      }));
+      actions.append(detection);
     }
     const toggle = document.createElement('button');
     toggle.type = 'button';
@@ -418,7 +426,7 @@
     }
     caption.append(actions);
     card.append(picture, caption);
-    const tile = {id: camera.id, label, card, video: preview, image, message, protocol, toggle, player, retry, promote, visible: !visibility};
+    const tile = {id: camera.id, label, card, video: preview, image, message, protocol, toggle, player, retry, promote, detection, visible: !visibility};
     let revealOnTouch = false;
     card.addEventListener('pointerdown', event => {
       revealOnTouch = event.pointerType === 'touch' && event.target === promote &&
@@ -539,8 +547,16 @@
     if (layoutKey(cameraList) !== renderedCameras) {
       renderGroups();
     } else {
-      const enabled = new Map(cameraList.map(camera => [camera.id, camera.live_enabled]));
-      for (const tile of tiles) setTilePower(tile, enabled.get(tile.id));
+      const cameras = new Map(cameraList.map(camera => [camera.id, camera]));
+      for (const tile of tiles) {
+        const camera = cameras.get(tile.id);
+        setTilePower(tile, camera.live_enabled);
+        if (tile.detection) renderDetectionIcon(tile.detection, camera);
+      }
     }
+  });
+  document.addEventListener('ai-camera-saved', ({detail}) => {
+    const tile = tiles.find(tile => tile.id === detail.id);
+    if (tile?.detection) renderDetectionIcon(tile.detection, {label: tile.label, detection_enabled: detail.enabled});
   });
 })();

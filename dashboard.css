@@ -451,6 +451,7 @@ dialog :is(p, select, .camera-actions) { margin-top: 10px; }
 .live-caption-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px; padding: 2px; }
 .live-caption-actions button { border-color: transparent; background: transparent; color: inherit; pointer-events: none; }
 .live-caption-actions button:hover:not(:disabled) { background: #ffffff29; }
+.live-caption-actions .camera-detection[data-enabled="true"] { color: var(--mint); background: #173732; }
 .live-show-overlay .live-caption, #live-grid article:has(:focus-visible) .live-caption { opacity: 1; }
 .live-show-overlay .live-caption button, #live-grid article:has(:focus-visible) .live-caption button { pointer-events: auto; }
 .live-protocol { color: #d2dbe9; font-size: .67rem; font-weight: 650; line-height: 1; border-radius: 4px; background: #ffffff24; padding: 4px 6px; }

@@ -1036,10 +1036,10 @@
     document.addEventListener('ai-camera-saved', ({detail}) => {
       const camera = cameraList?.find(camera => camera.id === detail.id);
       const icon = cards.get(detail.id)?.querySelector('.camera-detection');
-      if (!camera || !icon) return;
+      if (!camera) return;
       camera.detection_enabled = detail.enabled;
       if (loading) changedDetection.set(detail.id, detail.enabled);
-      renderDetectionIcon(icon, camera);
+      if (icon) renderDetectionIcon(icon, camera);
     });
 
     function renderCamera(camera) {
