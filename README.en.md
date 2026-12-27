@@ -103,7 +103,7 @@ stream: garage_live
 mode: webrtc,mse
 ```
 
-Find the available aliases under **Settings → Home Assistant → Stream names for dashboard cards**. The card tries WebRTC first and falls back to MSE. For WebRTC from another device, the browser must be able to reach the advertised MAXsi NVR address on the WebRTC UDP port. The card is available to Home Assistant administrators. If you manage dashboard resources in YAML, add `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.2` as a `module` resource.
+Find the available aliases under **Settings → Home Assistant → Stream names for dashboard cards**. The card tries WebRTC first and falls back to MSE. For WebRTC from another device, the browser must be able to reach the advertised MAXsi NVR address on the WebRTC UDP port. The card is available to signed-in Home Assistant users. Dashboard visibility controls which cards and views are shown. If you manage dashboard resources in YAML, add `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.2` as a `module` resource.
 
 ## Optional features
 

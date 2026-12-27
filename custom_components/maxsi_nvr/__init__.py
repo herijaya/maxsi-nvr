@@ -6,7 +6,6 @@ import re
 from aiohttp import ClientError, ClientTimeout, web
 
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
-from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.components.lovelace import LOVELACE_DATA
 from homeassistant.components.lovelace.resources import ResourceStorageCollection
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -82,7 +81,7 @@ def failure(status, message, extra=None):
 
 
 class MaxsiMediaView(HomeAssistantView):
-    """Proxy only the media of explicitly named streams for HA administrators."""
+    """Proxy named streams for authenticated Home Assistant users."""
 
     url = "/api/maxsi_nvr/stream/{name}/{resource}"
     name = "api:maxsi_nvr:stream"
@@ -100,8 +99,6 @@ class MaxsiMediaView(HomeAssistantView):
         return await self._serve(request, name, resource)
 
     async def _serve(self, request, name, resource):
-        if not request[KEY_HASS_USER].is_admin:
-            return failure(403, "MAXsi NVR streams require a Home Assistant administrator.")
         settings = self.hass.data.get(DOMAIN)
         if not settings:
             return failure(503, "Set up the MAXsi NVR integration first.")
