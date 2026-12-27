@@ -22,6 +22,16 @@
 !home-assistant-addon/maxsi_nvr/panel.css
 !home-assistant-addon/maxsi_nvr/panel.js
 !home-assistant-addon/maxsi_nvr/watch.js
+!custom_components/
+!custom_components/maxsi_nvr/
+!custom_components/maxsi_nvr/*.py
+!custom_components/maxsi_nvr/*.json
+!custom_components/maxsi_nvr/frontend/
+!custom_components/maxsi_nvr/frontend/*.js
+!custom_components/maxsi_nvr/translations/
+!custom_components/maxsi_nvr/translations/en.json
+!custom_components/maxsi_nvr/brand/
+!custom_components/maxsi_nvr/brand/icon.png
 !login.html
 !dashboard.css
 !locale.js

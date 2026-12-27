@@ -270,6 +270,10 @@ func (a *application) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		downloadHomeAssistantAddon(w)
 		return
 	}
+	if r.Method == http.MethodGet && r.URL.Path == "/api/settings/home-assistant/integration" && current.access.Superadmin {
+		downloadHomeAssistantPackage(w, homeAssistantIntegration, "maxsi-nvr-ha-integration.zip")
+		return
+	}
 	if r.URL.Path == "/api/settings/home-assistant/key" && current.access.Superadmin {
 		if r.Method != http.MethodGet && !sessionTokenMatches(r, current) {
 			sendJSON(w, 403, map[string]string{"error": "Muat ulang dashboard lalu coba lagi"})
@@ -537,6 +541,12 @@ func (a *application) shareCamera(w http.ResponseWriter, id string, access userA
 		live.Auto = "/watch/" + id + "/auto" + webStreamQuery(liveGrant.key, "live")
 	}
 	record := relay.shareLinks(address, id, "record", recordGrant.key)
+	for _, camera := range a.rec.homeAssistantCameras() {
+		if camera.id == id {
+			live.HomeAssistantStream, record.HomeAssistantStream = camera.Live, camera.Record
+			break
+		}
+	}
 	sendJSON(w, 200, map[string]any{
 		"label": label, "use_browser_host": relay.public == "",
 		"record": record.RTSP, "live": live.RTSP, "webrtc": live.WebRTC, "mse": live.MSE, "hls": live.HLS,

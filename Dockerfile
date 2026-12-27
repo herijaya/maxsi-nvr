@@ -2,6 +2,7 @@ FROM golang:1.25-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum *.go index.html login.html live.js users.js playback.js backup.js watch.html ai.js locale.js dashboard.css ./
 COPY home-assistant-addon/maxsi_nvr/ home-assistant-addon/maxsi_nvr/
+COPY custom_components/maxsi_nvr/ custom_components/maxsi_nvr/
 COPY fonts/inter-v4.1.woff2 fonts/inter-v4.1.woff2
 RUN CGO_ENABLED=0 go build -trimpath -o /maxsi-nvr .
 

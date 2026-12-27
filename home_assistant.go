@@ -25,20 +25,29 @@ import (
 //go:embed home-assistant-addon/maxsi_nvr/panel.js home-assistant-addon/maxsi_nvr/watch.js
 var homeAssistantAddon embed.FS
 
+//go:embed custom_components/maxsi_nvr/__init__.py custom_components/maxsi_nvr/config_flow.py custom_components/maxsi_nvr/const.py custom_components/maxsi_nvr/streams.py
+//go:embed custom_components/maxsi_nvr/manifest.json custom_components/maxsi_nvr/strings.json custom_components/maxsi_nvr/translations/en.json
+//go:embed custom_components/maxsi_nvr/frontend/maxsi-nvr-card.js custom_components/maxsi_nvr/frontend/player.js custom_components/maxsi_nvr/brand/icon.png
+var homeAssistantIntegration embed.FS
+
 func downloadHomeAssistantAddon(w http.ResponseWriter) {
 	files, err := fs.Sub(homeAssistantAddon, "home-assistant-addon")
 	if err != nil {
 		http.Error(w, "Could not package the Home Assistant add-on", http.StatusInternalServerError)
 		return
 	}
+	downloadHomeAssistantPackage(w, files, "maxsi-nvr-ha-addon.zip")
+}
+
+func downloadHomeAssistantPackage(w http.ResponseWriter, files fs.FS, filename string) {
 	var buffer bytes.Buffer
 	archive := zip.NewWriter(&buffer)
 	addErr := archive.AddFS(files)
 	if closeErr := archive.Close(); addErr != nil || closeErr != nil {
-		http.Error(w, "Could not package the Home Assistant add-on", http.StatusInternalServerError)
+		http.Error(w, "Could not package Home Assistant files", http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Disposition", `attachment; filename="maxsi-nvr-ha-addon.zip"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
 	sendFile(w, http.StatusOK, "application/zip", buffer.Bytes())
 }
 

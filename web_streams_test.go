@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -67,6 +68,27 @@ func TestHomeAssistantKeyResolvesNamedStreamsAndRevokesAccess(t *testing.T) {
 	body := call("GET", haStreamPath, "", "", data.Key, 200)
 	if strings.Contains(body, data.Key) || !strings.Contains(body, "home_garasi_live") || !strings.Contains(body, "home_garasi_record") {
 		t.Fatal("Expected Live and Record aliases without credentials")
+	}
+	var share struct {
+		Sources map[string]streamLinks
+	}
+	body = call("GET", "/api/share/front", "admin", "admin-token", "", 200)
+	if err := json.Unmarshal([]byte(body), &share); err != nil ||
+		share.Sources["live"].HomeAssistantStream != "home_garasi_live" ||
+		share.Sources["record"].HomeAssistantStream != "home_garasi_record" {
+		t.Fatal("Card YAML must use the same aliases as the relay")
+	}
+	body = call("GET", "/api/settings/home-assistant/integration", "admin", "", "", 200)
+	archive, err := zip.NewReader(strings.NewReader(body), int64(len(body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"manifest.json", "frontend/maxsi-nvr-card.js"} {
+		file, err := archive.Open("custom_components/maxsi_nvr/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = file.Close()
 	}
 	call("GET", haStreamPath+"/home_garasi_live/index.m3u8", "", "", data.Key, 409)
 	call("GET", haStreamPath+"/front_record/index.m3u8", "", "", data.Key, 409)

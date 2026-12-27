@@ -18,11 +18,12 @@ import (
 var hlsSegmentName = regexp.MustCompile(`^seg-[0-9]+\.m4s$`)
 
 type streamLinks struct {
-	RTSP   string `json:"rtsp"`
-	WebRTC string `json:"webrtc"`
-	MSE    string `json:"mse"`
-	HLS    string `json:"hls"`
-	Auto   string `json:"auto,omitempty"`
+	RTSP                string `json:"rtsp"`
+	WebRTC              string `json:"webrtc"`
+	MSE                 string `json:"mse"`
+	HLS                 string `json:"hls"`
+	Auto                string `json:"auto,omitempty"`
+	HomeAssistantStream string `json:"home_assistant_stream,omitempty"`
 }
 
 func (r *streamRelay) shareLinks(host, id, source, key string) streamLinks {

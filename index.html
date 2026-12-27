@@ -66,6 +66,21 @@
       <p id="language-status" role="status"></p>
       <section id="home-assistant-settings" class="ai-settings-block integration-settings" aria-labelledby="home-assistant-heading" hidden>
         <h2 id="home-assistant-heading">Home Assistant</h2>
+        <p>Hubungkan integrasi MAXsi NVR dengan satu kunci. Pilih kamera di dashboard Home Assistant memakai nama stream Live atau Rekam.</p>
+        <div class="home-assistant-install-actions">
+          <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=herijaya&amp;repository=maxsi-nvr&amp;category=integration" class="settings-download" target="_blank" rel="noopener noreferrer">Buka di HACS atau Marketplace</a>
+          <a href="/api/settings/home-assistant/integration" class="settings-download" download>Unduh ZIP integrasi</a>
+        </div>
+        <details class="addon-install-guide">
+          <summary>Cara memasang kartu dashboard</summary>
+          <ol>
+            <li>Unduh integrasi MAXsi NVR lewat HACS atau Marketplace. Untuk pemasangan manual, ekstrak ZIP ke folder konfigurasi Home Assistant agar folder custom_components/maxsi_nvr tersedia.</li>
+            <li>Mulai ulang Home Assistant. Buka Settings → Devices &amp; services → Add integration → MAXsi NVR.</li>
+            <li>Isi MAXsi NVR address dengan alamat LAN server NVR yang dapat dijangkau Home Assistant. Isi Integration key dengan kunci dari halaman ini.</li>
+            <li>Di MAXsi NVR, pilih kamera → Bagikan → Live atau Rekam → Salin YAML Home Assistant. Tempel YAML ke kartu Manual di dashboard Home Assistant.</li>
+          </ol>
+          <a href="https://github.com/herijaya/maxsi-nvr#kartu-dashboard-home-assistant" target="_blank" rel="noopener noreferrer">Panduan lengkap Home Assistant</a>
+        </details>
         <div id="home-assistant-key-panel">
           <h3>Kunci integrasi Home Assistant</h3>
           <div class="share-address">
@@ -82,33 +97,6 @@
             <ul id="home-assistant-streams"></ul>
           </details>
         </div>
-        <a href="/api/settings/home-assistant/addon" class="settings-download" download>Unduh add-on MAXsi NVR</a>
-        <details class="addon-install-guide">
-          <summary>Panduan pemasangan di Home Assistant</summary>
-          <ol>
-            <li>Ekstrak ZIP di komputer. Biarkan config.yaml dan Dockerfile tetap di dalam folder maxsi_nvr.</li>
-            <li>
-              <span>Di Home Assistant OS, instal Samba share. Atur username dan password di tab Configuration, simpan, lalu klik Start. Di File Explorer Windows, masukkan alamat ini dengan IP Home Assistant Anda. Pada versi lama, ganti local_apps dengan addons.</span>
-              <code>\\IP-HOME-ASSISTANT\local_apps</code>
-              <span>Masuk dengan akun Samba tadi, lalu salin folder maxsi_nvr hasil ekstrak ke share tersebut.</span>
-            </li>
-            <li>Di Home Assistant, buka Settings → Apps → Install app. Pada versi lama, buka Settings → Add-ons → Add-on Store. Pilih Check for updates, cari MAXsi NVR di Local apps, lalu klik Install.</li>
-            <li>Di tab Configuration add-on, isi nvr_url dengan alamat LAN MAXsi NVR. Pada streams, isi nama kamera dan tautan WebRTC dari Bagikan di MAXsi NVR. Pilih sumber Live atau Rekam sebelum menyalin tautannya.</li>
-            <li>Simpan konfigurasi, klik Start, lalu aktifkan Show in sidebar.</li>
-          </ol>
-          <a href="https://contributors.home-assistant.io/apps/first-app/" target="_blank" rel="noopener noreferrer">Dokumentasi pemasangan lokal Home Assistant</a>
-        </details>
-        <h3>Sematan kartu Webpage</h3>
-        <form id="home-assistant-form">
-          <fieldset disabled>
-            <label class="ai-check"><input type="checkbox" name="enabled"> Aktifkan pemutar Home Assistant</label>
-            <label class="integration-field">Alamat Home Assistant
-              <input type="url" name="origin" placeholder="http://192.168.1.20:8123" maxlength="255" autocomplete="off" spellcheck="false">
-            </label>
-            <button type="submit" class="primary">Simpan</button>
-          </fieldset>
-          <p id="home-assistant-status" role="status"></p>
-        </form>
       </section>
       <section id="telegram-settings" class="ai-settings-block" aria-labelledby="telegram-heading" hidden>
         <h2 id="telegram-heading">Notifikasi Telegram</h2>
@@ -409,27 +397,12 @@
           <input id="camera-share-hls" readonly spellcheck="false" autocomplete="off">
           <button type="button" data-copy="camera-share-hls" aria-label="Salin alamat HLS">Salin</button>
         </div>
-        <label id="camera-share-auto-label" for="camera-share-auto" hidden>Home Assistant (Otomatis)</label>
-        <div id="camera-share-auto-row" class="share-address" hidden>
-          <input id="camera-share-auto" readonly spellcheck="false" autocomplete="off">
-          <button type="button" data-copy="camera-share-auto" aria-label="Salin tautan Home Assistant">Salin</button>
-        </div>
-        <details id="camera-share-ha-card">
-          <summary>Home Assistant · WebRTC Camera</summary>
+        <details id="camera-share-ha-card" open>
+          <summary>Kartu dashboard Home Assistant</summary>
           <div class="ha-card-fields">
-            <p>Tambahkan stream ke go2rtc yang dipakai WebRTC Camera. Jika file sudah punya bagian streams, gabungkan entri kamera ke bagian itu.</p>
-            <label>Nama stream go2rtc
-              <input id="camera-share-ha-stream" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="homegarasi_live">
-            </label>
-            <label class="ha-mjpeg"><input id="camera-share-ha-mjpeg" type="checkbox"> Cadangan MJPEG (perlu FFmpeg di go2rtc)</label>
-            <label>Konfigurasi go2rtc.yaml
-              <textarea id="camera-share-go2rtc-yaml" rows="4" readonly spellcheck="false"></textarea>
-            </label>
-            <button type="button" data-copy="camera-share-go2rtc-yaml">Salin konfigurasi go2rtc</button>
-            <label>YAML kartu WebRTC Camera
-              <textarea id="camera-share-ha-yaml" rows="3" readonly spellcheck="false"></textarea>
-            </label>
-            <button type="button" data-copy="camera-share-ha-yaml">Salin YAML</button>
+            <p>Pasang integrasi MAXsi NVR di Home Assistant, lalu tempel YAML ini ke kartu Manual.</p>
+            <textarea id="camera-share-ha-yaml" rows="3" aria-label="YAML kartu MAXsi NVR" readonly spellcheck="false"></textarea>
+            <button type="button" data-copy="camera-share-ha-yaml">Salin YAML Home Assistant</button>
           </div>
         </details>
         <button type="button" id="camera-share-rotate">Ganti kunci web</button>
@@ -568,9 +541,6 @@
     let cameraList = null;
     let activeAccount;
     const homeAssistantSection = document.querySelector('#home-assistant-settings');
-    const homeAssistantForm = document.querySelector('#home-assistant-form');
-    const homeAssistantFields = homeAssistantForm.querySelector('fieldset');
-    const homeAssistantStatus = document.querySelector('#home-assistant-status');
     const homeAssistantKey = document.querySelector('#home-assistant-key');
     const homeAssistantKeyCopy = document.querySelector('#home-assistant-key-copy');
     const homeAssistantKeyCreate = document.querySelector('#home-assistant-key-create');
@@ -584,7 +554,6 @@
     const telegramTest = document.querySelector('#telegram-test');
 
     let telegramBusy = false;
-    let homeAssistantBusy = false;
     let homeAssistantKeyBusy = false;
 
     async function homeAssistantKeyRequest(method = 'GET') {
@@ -618,33 +587,6 @@
         homeAssistantKeyCreate.disabled = false;
         homeAssistantKeyRevoke.disabled = !homeAssistantKey.value;
         homeAssistantKeyCopy.disabled = !homeAssistantKey.value;
-      }
-    }
-
-    async function homeAssistantRequest(save = false) {
-      if (homeAssistantBusy) return;
-      homeAssistantBusy = true;
-      homeAssistantFields.disabled = true;
-      homeAssistantStatus.textContent = '';
-      try {
-        const {enabled, origin} = homeAssistantForm.elements;
-        const response = await fetch('/api/settings/home-assistant', save ? {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json', 'X-CCTV-Token': token},
-          body: JSON.stringify({enabled: enabled.checked, origin: origin.value})
-        } : undefined);
-        if (response.status === 401) return location.reload();
-        const data = await response.json();
-        if (!response.ok) throw new Error(tr(data.error));
-        enabled.checked = data.enabled;
-        origin.value = data.origin;
-        homeAssistantForm.dataset.loaded = 'true';
-        if (save) homeAssistantStatus.textContent = tr('Pengaturan Home Assistant tersimpan');
-      } catch (error) {
-        homeAssistantStatus.textContent = error.message;
-      } finally {
-        homeAssistantBusy = false;
-        homeAssistantFields.disabled = !homeAssistantForm.dataset.loaded;
       }
     }
 
@@ -695,14 +637,9 @@
     document.addEventListener('dashboard-panel-changed', () => {
       if (!activeAccount?.superadmin || document.querySelector('#settings-panel').hidden) return;
       homeAssistantSection.hidden = false;
-      homeAssistantRequest();
       homeAssistantKeyRequest();
       telegramSection.hidden = false;
       telegramRequest('load');
-    });
-    homeAssistantForm.addEventListener('submit', event => {
-      event.preventDefault();
-      homeAssistantRequest(true);
     });
     homeAssistantKeyCreate.addEventListener('click', () => {
       if (!homeAssistantKey.value || confirm(tr('Ganti kunci integrasi? Kunci lama akan berhenti berlaku.'))) homeAssistantKeyRequest('POST');
@@ -770,14 +707,9 @@
     const shareSource = document.querySelector('#camera-share-source');
     const shareRotate = document.querySelector('#camera-share-rotate');
     const shareHACard = document.querySelector('#camera-share-ha-card');
-    const shareHAStream = document.querySelector('#camera-share-ha-stream');
-    const shareHAMjpeg = document.querySelector('#camera-share-ha-mjpeg');
-    const shareGo2rtcYAML = document.querySelector('#camera-share-go2rtc-yaml');
     const shareHAYAML = document.querySelector('#camera-share-ha-yaml');
-    const shareHACopyButtons = shareHACard.querySelectorAll('button[data-copy]');
     let shareRequest;
     let shareLinks;
-    let shareHAStreams;
     let sharedCameraID = '';
     let deleteCandidate = '';
     let editingCamera = '';
@@ -930,14 +862,7 @@
       sharedCameraID = camera.id;
       shareStatus.textContent = tr('Memuat alamat…');
       document.querySelector('#camera-share-heading').textContent = camera.label;
-      shareHACard.open = false;
-      const name = camera.label.toLowerCase().normalize('NFKD').replace(/\p{Mark}/gu, '')
-        .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-      const baseName = name || 'kamera';
-      shareHAStreams = {
-        live: {name: baseName + '_live', mjpeg: false},
-        record: {name: baseName + '_record', mjpeg: false}
-      };
+      shareHACard.open = true;
       shareDialog.showModal();
       try {
         const response = await fetch('/api/share/' + encodeURIComponent(camera.id), {
@@ -964,32 +889,10 @@
         if (kind === 'rtsp' && shareLinks.use_browser_host) address.hostname = location.hostname;
         document.querySelector('#camera-share-' + kind).value = address.href;
       }
-      document.querySelector('#camera-share-auto-label').hidden =
-        document.querySelector('#camera-share-auto-row').hidden = !links.auto;
-      document.querySelector('#camera-share-auto').value = links.auto ? new URL(links.auto, location.origin).href : '';
-      const stream = shareHAStreams[shareSource.value];
-      shareHAStream.value = stream.name;
-      shareHAMjpeg.checked = stream.mjpeg;
-      renderHomeAssistantYAML();
+      const stream = links.home_assistant_stream;
+      shareHACard.hidden = !stream;
+      shareHAYAML.value = stream ? 'type: custom:maxsi-nvr-card\nstream: ' + stream + '\nmode: webrtc,mse' : '';
       shareStatus.textContent = '';
-    }
-
-    function renderHomeAssistantYAML() {
-      const name = shareHAStream.value.trim();
-      const valid = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(name);
-      shareHAStream.setAttribute('aria-invalid', String(!valid));
-      for (const button of shareHACopyButtons) button.disabled = !valid;
-      if (!valid) {
-        shareGo2rtcYAML.value = shareHAYAML.value = '';
-        return;
-      }
-      const rtsp = document.querySelector('#camera-share-rtsp').value;
-      const quotedName = JSON.stringify(name);
-      const mjpeg = shareHAMjpeg.checked;
-      const sources = ['streams:', '  ' + quotedName + ':', '    - ' + JSON.stringify(rtsp)];
-      if (mjpeg) sources.push('    - ' + JSON.stringify('ffmpeg:' + name + '#video=mjpeg'));
-      shareGo2rtcYAML.value = sources.join('\n');
-      shareHAYAML.value = 'type: custom:webrtc-camera\nurl: ' + quotedName + '\nmode: webrtc,mse' + (mjpeg ? ',mjpeg' : '');
     }
 
     async function rotateShareKey() {
@@ -1345,10 +1248,6 @@
       for (const input of shareAddresses.querySelectorAll('input:not([type="checkbox"]), textarea')) input.value = '';
     });
     shareSource.addEventListener('change', renderShareLinks);
-    shareHACard.addEventListener('input', () => {
-      shareHAStreams[shareSource.value] = {name: shareHAStream.value, mjpeg: shareHAMjpeg.checked};
-      renderHomeAssistantYAML();
-    });
     shareRotate.addEventListener('click', rotateShareKey);
     shareAddresses.addEventListener('click', async event => {
       const button = event.target.closest('button[data-copy]');
