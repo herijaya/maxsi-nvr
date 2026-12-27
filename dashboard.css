@@ -384,7 +384,7 @@ dialog :is(p, select, .camera-actions) { margin-top: 10px; }
   grid-auto-rows: minmax(0, 1fr);
   gap: clamp(5px, 1vw, 13px);
 }
-#live-grid > article { display: flex; position: relative; min-width: 0; overflow: hidden; border-radius: 9px; }
+#live-grid > article { display: flex; position: relative; order: var(--live-tile-order, 0); min-width: 0; overflow: hidden; border-radius: 9px; }
 #live-grid > article:not(:has(.live-picture > :is(video, img):not([hidden]))) { background: #070b10; }
 #live-grid > .live-featured { grid-column: span 2; }
 #live-grid[data-count="1"] > .live-featured { grid-column: 1 / -1; }
@@ -482,6 +482,20 @@ dialog :is(p, select, .camera-actions) { margin-top: 10px; }
   .dashboard-live .nav-secondary { padding-top: 8px; }
   .dashboard-live :is(.sidebar nav button, #logout) { min-height: 34px; }
   .dashboard-live .nav-symbol { height: 24px; }
+}
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  #live-panel .live-toolbar { flex: none; }
+  #live-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    align-content: start;
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+  }
+  #live-grid > article { order: 0; aspect-ratio: 16 / 9; max-height: 72dvh; }
+  #live-grid[data-count] > .live-featured { grid-column: auto; grid-row: auto; }
+  #live-grid .live-promote { display: none; }
 }
 
 .login-page {

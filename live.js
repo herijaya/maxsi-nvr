@@ -320,7 +320,7 @@
   function arrangeTiles() {
     grid.dataset.count = tiles.length;
     tiles.forEach((tile, slot) => {
-      tile.card.style.order = slot;
+      tile.card.style.setProperty('--live-tile-order', slot);
       tile.card.classList.toggle('live-featured', slot === 0);
       tile.promote.hidden = slot === 0;
     });
@@ -472,6 +472,7 @@
     const byId = new Map(cameraList.map(camera => [camera.id, camera]));
     for (const id of ids.slice(start, start + pageSize)) makeTile(byId.get(id));
     arrangeTiles();
+    grid.scrollTop = 0;
     updateGridFullscreen();
   }
 
