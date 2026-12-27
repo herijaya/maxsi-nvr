@@ -4,6 +4,10 @@ Dashboard localhost untuk melihat live kamera RTSP/RTSPS dan merekamnya ke file 
 
 Server, relay RTSP, dan pengelola perekaman ditulis dalam Go. Antarmuka browser memakai HTML, CSS, dan JavaScript. FFmpeg menjalankan perekaman dan menghasilkan gambar Live dari relay internal. go2rtc juga dapat dipakai sebagai sumber opsional.
 
+[![Tambahkan repositori MAXsi NVR ke Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fherijaya%2Fmaxsi-nvr)
+
+Setelah menambahkan repositori, pilih **MAXsi NVR → Install** di toko aplikasi Home Assistant.
+
 ## Instalasi
 
 Butuh Docker dengan Compose dan akses jaringan dari container ke kamera. Gunakan Linux dengan Docker Engine atau Windows/macOS dengan Docker Desktop dalam mode Linux containers. Komputer perekam dan Docker harus tetap menyala selama perekaman.
