@@ -1,5 +1,7 @@
 # MAXsi NVR
 
+**Bahasa Indonesia** · [English](README.en.md)
+
 MAXsi NVR merekam kamera IP melalui RTSP dan menyediakan dashboard untuk memantau siaran, memutar rekaman, serta mengatur penyimpanan. Aplikasi berjalan di komputer Anda dan dapat digunakan melalui browser.
 
 - **Live** menampilkan hingga enam kamera per halaman dan mengelompokkannya berdasarkan grup.

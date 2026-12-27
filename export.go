@@ -8,7 +8,7 @@ import (
 
 func exportPublic(output string) error {
 	files := []string{
-		".dockerignore", ".gitignore", "Dockerfile", "README.md", "repository.yaml", "cameras.example.json", "cameras.empty.json",
+		".dockerignore", ".gitignore", "Dockerfile", "README.md", "README.en.md", "repository.yaml", "cameras.example.json", "cameras.empty.json",
 		"compose.yaml", "compose.go2rtc.yaml", "go2rtc.example.yaml", "storage.example.yaml", "go.mod", "go.sum",
 		"main.go", "saved_login.go", "saved_login_test.go", "recorder.go", "recorder_test.go", "discovery.go", "discovery_test.go",
 		"live.go", "live_retry.go", "live_retry_test.go", "lan.go", "export.go", "camera_store.go", "camera_store_test.go", "storage_paths.go",
