@@ -103,7 +103,7 @@ stream: garasi_live
 mode: webrtc,mse
 ```
 
-Daftar alias tersedia di **Pengaturan → Home Assistant → Nama stream untuk kartu**. Kartu mencoba WebRTC dan MSE. Stream Live dapat beralih ke pratinjau JPEG jika kedua mode video tidak dapat diputar. Untuk WebRTC dari perangkat lain, alamat yang diiklankan oleh MAXsi NVR harus dapat dijangkau browser pada port UDP WebRTC. Kartu tersedia untuk pengguna yang sudah masuk ke Home Assistant. Opsi visibilitas dashboard mengatur tampilan kartu dan tab. Jika resource dashboard dikelola lewat YAML, tambahkan `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.9` sebagai resource bertipe `module`.
+Daftar alias tersedia di **Pengaturan → Home Assistant → Nama stream untuk kartu**. Kartu mencoba WebRTC dan MSE. Stream Live dapat beralih ke pratinjau JPEG jika kedua mode video tidak dapat diputar. Untuk WebRTC dari perangkat lain, alamat yang diiklankan oleh MAXsi NVR harus dapat dijangkau browser pada port UDP WebRTC. Kartu tersedia untuk pengguna yang sudah masuk ke Home Assistant. Opsi visibilitas dashboard mengatur tampilan kartu dan tab. Jika resource dashboard dikelola lewat YAML, tambahkan `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.10` sebagai resource bertipe `module`.
 
 ### Tambahkan kartu Live Grid
 
@@ -120,7 +120,7 @@ type: custom:maxsi-nvr-liveall
 group: sembako
 ```
 
-Grid menampilkan maksimal enam kamera per halaman. Di HP dalam posisi tegak, setiap kamera tampil dalam satu baris. Klik bagian atas kamera kecil untuk menjadikannya tampilan utama. Gunakan **Layar penuh** untuk memperbesar grid, atau jadikan grid satu-satunya kartu di tab bertipe **Panel** agar selalu tampil lebar.
+Grid menampilkan maksimal enam kamera per halaman. Di HP, setiap kamera tampil dalam satu baris pada kedua orientasi. Di desktop, klik bagian atas kamera kecil untuk menjadikannya tampilan utama. Gunakan **Layar penuh** untuk memperbesar grid, atau jadikan grid satu-satunya kartu di tab bertipe **Panel** agar selalu tampil lebar.
 
 ### Tambah galeri deteksi
 
