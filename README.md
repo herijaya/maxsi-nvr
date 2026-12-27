@@ -8,6 +8,8 @@ Server, relay RTSP, dan pengelola perekaman ditulis dalam Go. Antarmuka browser 
 
 Setelah menambahkan repositori, pilih **MAXsi NVR → Install** di toko aplikasi Home Assistant.
 
+Jika badge membuka App Store tanpa dialog konfirmasi, buka **⋮ → Repositories**, masukkan `https://github.com/herijaya/maxsi-nvr`, lalu klik **Add**. Kembali ke App Store, pilih **⋮ → Check for updates**, lalu cari **MAXsi NVR**.
+
 ## Instalasi
 
 Butuh Docker dengan Compose dan akses jaringan dari container ke kamera. Gunakan Linux dengan Docker Engine atau Windows/macOS dengan Docker Desktop dalam mode Linux containers. Komputer perekam dan Docker harus tetap menyala selama perekaman.
