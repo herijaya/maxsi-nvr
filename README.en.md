@@ -103,7 +103,7 @@ stream: garage_live
 mode: webrtc,mse
 ```
 
-Find the available aliases under **Settings → Home Assistant → Stream names for dashboard cards**. The card tries WebRTC and MSE. Live streams can fall back to JPEG previews if neither video mode plays. For WebRTC from another device, the browser must be able to reach the advertised MAXsi NVR address on the WebRTC UDP port. The card is available to signed-in Home Assistant users. Dashboard visibility controls which cards and views are shown. If you manage dashboard resources in YAML, add `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.5` as a `module` resource.
+Find the available aliases under **Settings → Home Assistant → Stream names for dashboard cards**. The card tries WebRTC and MSE. Live streams can fall back to JPEG previews if neither video mode plays. For WebRTC from another device, the browser must be able to reach the advertised MAXsi NVR address on the WebRTC UDP port. The card is available to signed-in Home Assistant users. Dashboard visibility controls which cards and views are shown. If you manage dashboard resources in YAML, add `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.6` as a `module` resource.
 
 ### Add a detection gallery
 
@@ -114,6 +114,8 @@ type: custom:maxsi-nvr-detections
 ```
 
 The gallery shows 12 snapshots per page, newest first. Filter by camera, object, or date and navigate with **Previous** and **Next**. Select a photo to enlarge it. Snapshots are served from MAXsi NVR and follow the camera retention settings.
+
+Select **Full screen** to expand the gallery. For an always-wide gallery, create a **Panel** view and use the gallery as its only card.
 
 ## Optional features
 

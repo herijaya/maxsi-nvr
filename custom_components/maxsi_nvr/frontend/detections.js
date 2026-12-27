@@ -10,7 +10,8 @@ const labels = [
   ["Date", "Tanggal"], ["Previous", "Sebelumnya"], ["Next", "Berikutnya"],
   ["Page", "Halaman"], ["Refresh", "Muat ulang"], ["No detections", "Belum ada deteksi"],
   ["Loading…", "Memuat…"], ["History unavailable", "Riwayat tidak tersedia"],
-  ["Close", "Tutup"], ["Snapshot unavailable", "Foto tidak tersedia"]
+  ["Close", "Tutup"], ["Snapshot unavailable", "Foto tidak tersedia"],
+  ["Full screen", "Layar penuh"], ["Exit full screen", "Keluar dari layar penuh"]
 ];
 
 class MaxsiNvrDetections extends HTMLElement {
@@ -18,7 +19,11 @@ class MaxsiNvrDetections extends HTMLElement {
     super();
     this.attachShadow({mode: "open"}).innerHTML = `
       <style>
-        ha-card { display: block; padding: 16px; }
+        :host { display: block; min-width: 0; }
+        :host(:fullscreen) { overflow-y: auto; background: var(--primary-background-color, #0b111b); }
+        ha-card { display: block; container-type: inline-size; padding: 16px; }
+        :host(:fullscreen) ha-card { max-width: 1440px; margin: 0 auto; border: 0; }
+        .heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
         h2 { margin: 0; font-size: 1.12rem; }
         .toolbar, .pages { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
         .toolbar { margin: 12px 0; }
@@ -28,14 +33,23 @@ class MaxsiNvrDetections extends HTMLElement {
         button { cursor: pointer; }
         button:disabled { opacity: .5; cursor: default; }
         :focus-visible { outline: 2px solid var(--primary-color, #45caaa); outline-offset: 2px; }
-        .photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 8px; }
+        .photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        @container (width < 270px) {
+          .photos { grid-template-columns: minmax(0, 1fr); }
+        }
+        @container (width >= 560px) {
+          .photos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @container (width >= 900px) {
+          .photos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        }
         .photo { padding: 0; overflow: hidden; text-align: start; min-width: 0; }
         .photo img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: contain; background: #070b10; }
         .photo strong, .photo time { display: block; margin: 5px 8px; overflow-wrap: anywhere; }
         .photo time, .status { color: var(--secondary-text-color, #aab7cc); font-size: .8rem; }
         .status:empty, [hidden] { display: none !important; }
         .pages { justify-content: center; margin-top: 12px; }
-        dialog { width: min(880px, calc(100% - 32px)); box-sizing: border-box; border: 0;
+        dialog { width: min(1120px, calc(100% - 32px)); box-sizing: border-box; border: 0;
           border-radius: 10px; color: var(--primary-text-color, #f4f7fc);
           background: var(--card-background-color, #182334); }
         dialog::backdrop { background: #000b; }
@@ -43,7 +57,10 @@ class MaxsiNvrDetections extends HTMLElement {
         dialog form { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
       </style>
       <ha-card>
-        <h2></h2>
+        <header class="heading">
+          <h2></h2>
+          <button type="button" class="fullscreen" hidden></button>
+        </header>
         <div class="toolbar">
           <select name="camera"></select>
           <select name="object"></select>
@@ -67,7 +84,8 @@ class MaxsiNvrDetections extends HTMLElement {
       title: find("h2"), camera: find("[name=camera]"), object: find("[name=object]"), date: find("[name=date]"),
       refresh: find(".refresh"), status: find(".status"), photos: find(".photos"), pages: find(".pages"),
       previous: find(".previous"), next: find(".next"), page: find("output"), dialog: find("dialog"),
-      caption: find("#snapshot-title"), image: find("dialog img"), close: find("dialog button")
+      caption: find("#snapshot-title"), image: find("dialog img"), close: find("dialog button"),
+      fullscreen: find(".fullscreen")
     };
     this._cursors = [null];
     this._page = 0;
@@ -79,6 +97,15 @@ class MaxsiNvrDetections extends HTMLElement {
     this._ui.previous.onclick = () => this._load(this._page - 1);
     this._ui.next.onclick = () => this._load(this._page + 1);
     this._ui.dialog.addEventListener("close", () => this._ui.image.removeAttribute("src"));
+    this._ui.fullscreen.onclick = async () => {
+      try {
+        if (this.matches(":fullscreen")) await document.exitFullscreen();
+        else await this.requestFullscreen();
+      } catch {
+        this._ui.fullscreen.hidden = true;
+      }
+    };
+    this.addEventListener("fullscreenchange", () => this._updateFullscreen());
   }
 
   setConfig(config) {
@@ -106,6 +133,15 @@ class MaxsiNvrDetections extends HTMLElement {
     return 6;
   }
 
+  getGridOptions() {
+    return {columns: "full", rows: "auto"};
+  }
+
+  _updateFullscreen() {
+    const expanded = this.matches(":fullscreen");
+    this._ui.fullscreen.textContent = this._label(expanded ? 16 : 15);
+  }
+
   _label(index) {
     return labels[index][this._language || 0];
   }
@@ -117,6 +153,8 @@ class MaxsiNvrDetections extends HTMLElement {
     this._language = Number(this._hass.language?.split("-")[0] === "id");
     const ui = this._ui;
     ui.title.textContent = this._title || this._label(0);
+    ui.fullscreen.hidden = !document.fullscreenEnabled || typeof this.requestFullscreen !== "function";
+    this._updateFullscreen();
     ui.camera.replaceChildren(new Option(this._label(1), ""));
     ui.object.replaceChildren(new Option(this._label(2), ""), ...Object.entries(objects).map(
       ([id, names]) => new Option(names[this._language], id)
