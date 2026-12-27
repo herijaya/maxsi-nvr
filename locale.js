@@ -75,6 +75,8 @@ const tr = (() => {
     "Zona waktu": "Time zone",
     "Hari": "Day",
     "Jam mulai": "Start time",
+    "Ketik 08:30 atau 0830 (format 24 jam).": "Type 08:30 or 0830 (24-hour time).",
+    "Masukkan jam 24 jam, misalnya 08:30 atau 0830.": "Enter a valid 24-hour time, such as 08:30 or 0830.",
     "Jam": "Hour",
     "Menit": "Minute",
     "JJ": "HH",

@@ -5,44 +5,58 @@ function createWeeklySchedule(toggle, editor, days) {
     editor.hidden = !toggle.checked;
     for (const row of days.children) {
       const selected = toggle.checked && row.querySelector('input[type=checkbox]').checked;
-      for (const clock of row.querySelectorAll('select[data-time-part]')) {
+      for (const clock of row.querySelectorAll('[data-clock]')) {
         clock.disabled = !selected;
         clock.required = selected;
+        validateClock(clock);
       }
     }
   }
 
-  function createScheduleClock(field, label, value) {
-    const clock = document.createElement('div');
-    clock.className = 'ai-schedule-clock';
+  function normalizeClock(value) {
+    const time = value.trim();
+    if (!/^(?:[01]\d|2[0-3]):?[0-5]\d$/.test(time)) return '';
+    return time.length === 4 ? time.slice(0, 2) + ':' + time.slice(2) : time;
+  }
+
+  function validateClock(clock, showError = false) {
+    const time = normalizeClock(clock.value);
+    const message = !clock.disabled && !time
+      ? tr('Masukkan jam 24 jam, misalnya 08:30 atau 0830.')
+      : '';
+    clock.setCustomValidity(message);
+    const error = clock.nextElementSibling;
+    error.textContent = showError ? message : '';
+    if (showError && message) clock.setAttribute('aria-invalid', 'true');
+    else clock.removeAttribute('aria-invalid');
+    return time;
+  }
+
+  function createScheduleClock(field, label, value, day) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'ai-schedule-clock';
+    const clock = document.createElement('input');
+    clock.type = 'text';
+    clock.inputMode = 'numeric';
+    clock.autocomplete = 'off';
+    clock.spellcheck = false;
     clock.dataset.clock = field;
-    clock.setAttribute('role', 'group');
+    clock.placeholder = tr('JJ') + ':MM';
+    clock.value = value || '';
     clock.setAttribute('aria-label', label);
-    const [hour = '', minute = ''] = (value || '').split(':');
-    for (const [part, count, selected, placeholder, description] of [
-      ['hour', 24, hour, 'JJ', 'Jam'],
-      ['minute', 60, minute, 'MM', 'Menit']
-    ]) {
-      if (part === 'minute') {
-        const separator = document.createElement('span');
-        separator.textContent = ':';
-        separator.setAttribute('aria-hidden', 'true');
-        clock.append(separator);
-      }
-      const picker = document.createElement('select');
-      picker.dataset.timePart = part;
-      picker.setAttribute('aria-label', label + ' · ' + tr(description));
-      picker.add(new Option(tr(placeholder), ''));
-      for (let index = 0; index < count; index++) picker.add(new Option(String(index).padStart(2, '0')));
-      picker.value = selected;
-      clock.append(picker);
-    }
-    return clock;
-  }
-
-  function scheduleClockValue(clock) {
-    const [hour, minute] = Array.from(clock.querySelectorAll('select'), picker => picker.value);
-    return hour && minute ? hour + ':' + minute : '';
+    const error = document.createElement('span');
+    error.id = editor.id + '-' + day + '-' + field + '-error';
+    error.className = 'schedule-clock-error';
+    error.setAttribute('aria-live', 'polite');
+    clock.setAttribute('aria-describedby', error.id);
+    wrapper.append(clock, error);
+    clock.addEventListener('input', () => validateClock(clock, clock.hasAttribute('aria-invalid')));
+    clock.addEventListener('blur', () => {
+      const time = validateClock(clock, true);
+      if (time) clock.value = time;
+    });
+    clock.addEventListener('invalid', () => validateClock(clock, true));
+    return wrapper;
   }
 
   function show(schedule, timezone) {
@@ -63,7 +77,7 @@ function createWeeklySchedule(toggle, editor, days) {
       label.append(checkbox, name);
       row.append(label);
       for (const [field, description] of [['from', 'Jam mulai'], ['to', 'Jam selesai']]) {
-        row.append(createScheduleClock(field, tr(description) + ' · ' + name, dayWindow?.[field]));
+        row.append(createScheduleClock(field, tr(description) + ' · ' + name, dayWindow?.[field], day));
       }
       return row;
     }));
@@ -74,8 +88,11 @@ function createWeeklySchedule(toggle, editor, days) {
     const windows = [];
     for (const row of days.children) {
       if (!row.querySelector('input[type=checkbox]').checked) continue;
-      const from = scheduleClockValue(row.querySelector('[data-clock=from]'));
-      const to = scheduleClockValue(row.querySelector('[data-clock=to]'));
+      const start = row.querySelector('[data-clock=from]');
+      const end = row.querySelector('[data-clock=to]');
+      const from = validateClock(start, true);
+      const to = validateClock(end, true);
+      if (toggle.checked && (!from || !to)) throw new Error((!from ? start : end).validationMessage);
       if (from && to) windows.push({day: Number(row.dataset.day), from, to});
     }
     if (toggle.checked && !windows.length) throw new Error(tr('Pilih minimal satu hari untuk jadwal'));
