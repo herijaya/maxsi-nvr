@@ -18,6 +18,7 @@
   const previewFullscreen = document.querySelector('#live-preview-fullscreen');
   const playerRetry = document.querySelector('#live-player-retry');
   const retryDelays = [15, 30, 60, 120, 300];
+  const overlayDuration = 3200;
   let playerPreview;
   let playerCamera;
   let pageParked = false;
@@ -151,6 +152,7 @@
   function clearTiles() {
     for (const tile of tiles) {
       visibility?.unobserve(tile.card);
+      clearTimeout(tile.overlayTimer);
       stopPlayback(tile);
     }
     tiles = [];
@@ -332,6 +334,12 @@
     if (focusHeld) tile.card.focus({preventScroll: true});
   }
 
+  function revealTileOverlay(tile) {
+    clearTimeout(tile.overlayTimer);
+    tile.card.classList.add('live-show-overlay');
+    tile.overlayTimer = setTimeout(() => tile.card.classList.remove('live-show-overlay'), overlayDuration);
+  }
+
   function makeTile(camera) {
     const card = document.createElement('article');
     card.tabIndex = -1;
@@ -361,6 +369,8 @@
     title.textContent = label;
     card.setAttribute('aria-labelledby', title.id);
     caption.append(title);
+    const actions = document.createElement('div');
+    actions.className = 'live-caption-actions';
     if (activeAccount?.superadmin) {
       const share = document.createElement('button');
       share.type = 'button';
@@ -371,14 +381,13 @@
       share.setAttribute('aria-haspopup', 'dialog');
       share.setAttribute('aria-controls', 'camera-share-dialog');
       share.onclick = () => shareCamera(camera);
-      caption.append(share);
+      actions.append(share);
     }
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.hidden = !activeAccount?.superadmin;
     const player = document.createElement('button');
     player.type = 'button';
-    player.textContent = '⛶';
     player.title = tr('Buka pemutar Live');
     player.className = 'live-open-player';
     player.setAttribute('aria-label', tr('Buka pemutar Live') + ' · ' + label);
@@ -387,8 +396,6 @@
     const protocol = document.createElement('span');
     protocol.className = 'live-protocol';
     protocol.hidden = true;
-    const actions = document.createElement('div');
-    actions.className = 'live-caption-actions';
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'live-retry';
@@ -410,9 +417,18 @@
       actions.insertBefore(edit, toggle);
     }
     caption.append(actions);
-    card.append(caption, picture);
+    card.append(picture, caption);
     const tile = {id: camera.id, label, card, video: preview, image, message, protocol, toggle, player, retry, promote, visible: !visibility};
-    promote.onclick = () => featureTile(tile);
+    let revealOnTouch = false;
+    card.addEventListener('pointerdown', event => {
+      revealOnTouch = event.pointerType === 'touch' && event.target === promote &&
+        !card.classList.contains('live-show-overlay');
+      if (event.pointerType === 'touch') revealTileOverlay(tile);
+    });
+    promote.onclick = event => {
+      if (event.detail && revealOnTouch) return;
+      featureTile(tile);
+    };
     retry.onclick = () => resumePlayback(tile);
     player.onclick = () => startPlayer(tile);
     toggle.onclick = async () => {
@@ -425,6 +441,7 @@
     };
     tiles.push(tile);
     grid.append(card);
+    revealTileOverlay(tile);
     visibility?.observe(card);
     setTilePower(tile, camera.live_enabled);
   }
