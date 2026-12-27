@@ -46,11 +46,13 @@ func TestAddCameraAndRememberPowerAcrossRestart(t *testing.T) {
 	}
 	const recordURL = "rtsp://user:record-test-password@192.0.2.10:8554/main"
 	const liveURL = "rtsps://user:live-test-password@192.0.2.10:8554/sub"
-	const body = `{"name":"Pintu","url":"` + recordURL + `","live_url":"` + liveURL + `","storage":"default","folder":"rumah/depan","retention_days":7,"group":"Rumah Utama","live_order":3}`
+	const body = `{"name":"Pintu","url":"` + recordURL + `","live_url":"` + liveURL + `","storage":"default","folder":"rumah/depan","retention_days":7,"group":"Rumah Utama","live_order":3,
+		"record_schedule":{"enabled":false,"windows":[{"day":1,"from":"22:00","to":"06:00"}]}}`
 	request("POST", "/api/cameras", body, "", 403)
 	request("POST", "/api/cameras", strings.Replace(body, `"retention_days":7`, `"retention_days":-1`, 1), "test-token", 400)
 	request("POST", "/api/cameras", strings.Replace(body, "Rumah Utama", "all", 1), "test-token", 400)
 	request("POST", "/api/cameras", strings.Replace(body, `"live_order":3`, `"live_order":-1`, 1), "test-token", 400)
+	request("POST", "/api/cameras", strings.Replace(body, `"day":1`, `"day":8`, 1), "test-token", 400)
 	request("POST", "/api/cameras", `{"name":"Pintu","url":"http://192.0.2.10"}`, "test-token", 400)
 	request("POST", "/api/cameras", `{"name":"Pintu","url":"`+recordURL+`"}`, "test-token", 400)
 	request("POST", "/api/cameras", `{"name":"Pintu","url":"`+recordURL+`","live_url":"`+recordURL+`"}`, "test-token", 400)
@@ -118,7 +120,8 @@ func TestAddCameraAndRememberPowerAcrossRestart(t *testing.T) {
 			t.Fatalf("camera did not restore with recording=%t and live=%t", recording, live)
 		}
 		if saved.URL != recordURL || saved.LiveURL != liveURL || saved.output != expectedDirectory ||
-			saved.RetentionDays != 7 || saved.liveOrder != 3 {
+			saved.RetentionDays != 7 || saved.liveOrder != 3 || len(saved.RecordSchedule.Windows) != 1 ||
+			saved.RecordSchedule.Windows[0].From != "22:00" || saved.RecordSchedule.Enabled {
 			t.Fatal("camera settings did not restore after restart")
 		}
 	}
@@ -167,7 +170,8 @@ func TestAddCameraAndRememberPowerAcrossRestart(t *testing.T) {
 		loaded.Name != "Pintu baru" || loaded.URL != recordURL || loaded.LiveURL != editedLiveURL ||
 		loaded.Folder == nil || *loaded.Folder != "arsip/rumah" ||
 		loaded.RetentionDays == nil || *loaded.RetentionDays != 14 ||
-		loaded.Group == nil || *loaded.Group != "Rumah Utama" || loaded.LiveOrder == nil || *loaded.LiveOrder != 1 {
+		loaded.Group == nil || *loaded.Group != "Rumah Utama" || loaded.LiveOrder == nil || *loaded.LiveOrder != 1 ||
+		loaded.RecordSchedule == nil || len(loaded.RecordSchedule.Windows) != 1 || loaded.RecordSchedule.Windows[0].To != "06:00" {
 		t.Fatal("reopening edit did not return the latest saved details")
 	}
 	entries, err := app.store.list()

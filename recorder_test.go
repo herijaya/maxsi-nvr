@@ -38,6 +38,45 @@ func TestRecordRetryCycle(t *testing.T) {
 	checkDelay(time.Minute)
 }
 
+func TestWeeklyRecordingScheduleGatesTheRecordRelay(t *testing.T) {
+	rec, err := newRecorder([]byte(`{"timezone":"Asia/Jakarta","cameras":[
+		{"id":"pintu","url":"rtsp://192.0.2.1/main","auto_start":true,"live_auto_start":true,
+		 "record_schedule":{"enabled":true,"windows":[{"day":1,"from":"22:00","to":"06:00"}]}}]}`), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec.relay = &streamRelay{routes: make(map[string]string)}
+	camera := rec.byID["pintu"]
+	ctx, stop := context.WithCancel(context.Background())
+	stop() // The test checks scheduling and relay state without launching FFmpeg.
+	check := func(value string, wantRecord bool) {
+		t.Helper()
+		at, err := time.Parse(time.RFC3339, value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec.tick(ctx, at)
+		if (rec.relay.routes["pintu-record"] != "") != wantRecord || rec.relay.routes["pintu-live"] == "" {
+			t.Fatalf("unexpected recording or live route at %s", value)
+		}
+	}
+	check("2026-01-05T14:59:00Z", false) // Monday 21:59 WIB.
+	camera.retry = time.Now().Add(time.Hour)
+	check("2026-01-05T15:00:00Z", true)
+	if !camera.retry.IsZero() {
+		t.Fatal("the next recording window did not clear the previous retry")
+	}
+	check("2026-01-05T22:59:00Z", true) // Tuesday 05:59 WIB.
+	canceled := false
+	camera.cancel = func() { canceled = true }
+	check("2026-01-05T23:00:00Z", false)
+	if !canceled {
+		t.Fatal("recording was not stopped at the end of the window")
+	}
+	camera.enabled = false
+	check("2026-01-12T15:00:00Z", false)
+}
+
 func TestRetentionScopeAndDiskLimit(t *testing.T) {
 	r, err := newRecorder([]byte(`{"prune_start_percent":85,"prune_stop_percent":80,"cameras":[
 		{"id":"pintu","url":"rtsp://192.0.2.1/main","retention_days":7},

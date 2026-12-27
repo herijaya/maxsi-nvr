@@ -39,6 +39,8 @@ Di **Cameras**, klik **Add camera**. Masukkan nama, alamat **RTSP Record**, dan 
 
 Kamera baru dimulai dengan **Live OFF** dan **Record OFF**. Nyalakan fungsi yang ingin digunakan. Kolom **Urutan** mengatur posisi kamera di daftar dan tampilan Live. Buka **Share** pada kamera untuk menyalin alamat **RTSP**, **WebRTC**, **MSE**, **HLS**, atau YAML kartu Home Assistant.
 
+Gunakan **Jadwal perekaman** saat menambah atau mengedit kamera untuk memilih hari dan jam rekam. Saat **Record ON**, kamera merekam dalam interval yang dipilih menurut zona waktu NVR. Jam selesai yang lebih awal berarti hari berikutnya. Gunakan `00:00–00:00` untuk satu hari penuh.
+
 ## Penyimpanan dan playback
 
 Rekaman standar tersimpan di folder `recordings/`. Segmen berdurasi sekitar 15 menit. Batasnya mengikuti keyframe dari kamera. Untuk memindahkan lokasi default, buat file `.env` di folder proyek dan isi `CCTV_RECORDINGS` dengan path yang tersedia di komputer perekam.

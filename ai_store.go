@@ -25,73 +25,13 @@ var aiEventID = regexp.MustCompile(`^[0-9a-f]{32}$`)
 var aiClasses = map[int]string{0: "Manusia", 1: "Sepeda", 2: "Mobil", 3: "Motor", 5: "Bus", 7: "Truk", 15: "Kucing", 16: "Anjing"}
 
 type aiCameraSettings struct {
-	Schedule    aiSchedule `json:"schedule"`
-	Enabled     bool       `json:"enabled"`
-	StorageMode string     `json:"storage_mode"`
-	Disk        string     `json:"disk"`
-	Folder      string     `json:"folder"`
-	Days        int        `json:"days"`
-	Classes     []int      `json:"classes"`
-}
-
-type aiSchedule struct {
-	Enabled bool       `json:"enabled"`
-	Windows []aiWindow `json:"windows"`
-}
-
-type aiWindow struct {
-	Day  *time.Weekday `json:"day"`
-	From string        `json:"from"`
-	To   string        `json:"to"`
-}
-
-func (s aiSchedule) validate() error {
-	if s.Enabled && len(s.Windows) == 0 {
-		return errors.New("Pilih minimal satu hari untuk jadwal deteksi")
-	}
-	days := make(map[time.Weekday]bool)
-	for _, window := range s.Windows {
-		if window.Day == nil || *window.Day < time.Sunday || *window.Day > time.Saturday || days[*window.Day] {
-			return errors.New("Pilih satu jadwal untuk setiap hari")
-		}
-		days[*window.Day] = true
-		for _, value := range []string{window.From, window.To} {
-			clock, err := time.Parse("15:04", value)
-			if err != nil || clock.Format("15:04") != value {
-				return errors.New("Isi jam mulai dan selesai yang valid")
-			}
-		}
-		if window.From == window.To && window.From != "00:00" {
-			return errors.New("Jam mulai dan selesai harus berbeda, atau keduanya 00:00 untuk sepanjang hari")
-		}
-	}
-	return nil
-}
-
-func (s aiSchedule) allows(now time.Time) bool {
-	if !s.Enabled {
-		return true
-	}
-	day, clock := now.Weekday(), now.Format("15:04")
-	for _, window := range s.Windows {
-		if window.Day == nil {
-			continue
-		}
-		if *window.Day == day {
-			switch {
-			case window.From == window.To && window.From == "00:00":
-				return true
-			case window.From < window.To && clock >= window.From && clock < window.To:
-				return true
-			case window.From > window.To && clock >= window.From:
-				return true
-			}
-		}
-		if *window.Day == (day+6)%7 && window.From > window.To && clock < window.To {
-			return true
-		}
-	}
-	return false
+	Schedule    weeklySchedule `json:"schedule"`
+	Enabled     bool           `json:"enabled"`
+	StorageMode string         `json:"storage_mode"`
+	Disk        string         `json:"disk"`
+	Folder      string         `json:"folder"`
+	Days        int            `json:"days"`
+	Classes     []int          `json:"classes"`
 }
 
 type aiSettings struct {

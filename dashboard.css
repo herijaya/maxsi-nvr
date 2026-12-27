@@ -646,11 +646,12 @@ dialog :is(p, select, .camera-actions) { margin-top: 10px; }
 #language-status:empty { display: none; }
 
 #ai-schedule { min-inline-size: 0; margin: 0; border: 1px solid var(--line); border-radius: 8px; }
-#ai-schedule-editor:not([hidden]), #ai-schedule-days { display: grid; gap: 6px; }
+:is(#ai-schedule-editor, #record-schedule-editor):not([hidden]), #ai-schedule-days, #record-schedule-days { display: grid; gap: 6px; }
 .ai-schedule-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1fr)); align-items: center; gap: 6px; }
-.ai-schedule-header, #ai-schedule-editor p { font-size: .76rem; color: var(--muted); }
-#ai-schedule-days .ai-check { min-width: 0; overflow-wrap: anywhere; }
-#ai-schedule-days .ai-check input { flex: 0 0 16px; }
+.ai-schedule-header, :is(#ai-schedule-editor, #record-schedule-editor) p { font-size: .76rem; color: var(--muted); }
+:is(#ai-schedule-days, #record-schedule-days) .ai-check { min-width: 0; overflow-wrap: anywhere; }
+:is(#ai-schedule-days, #record-schedule-days) .ai-check input { flex: 0 0 16px; }
+#camera-form #record-schedule :is(.schedule-day-toggle, .ai-check) { display: flex; align-items: center; gap: 6px; }
 .ai-schedule-clock { min-width: 0; display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 2px; }
 .ai-schedule-clock select { appearance: none; min-width: 0; min-height: 32px; padding: 4px 2px; text-align: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .ai-schedule-clock select:disabled { opacity: .55; }

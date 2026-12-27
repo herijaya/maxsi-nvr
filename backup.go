@@ -118,7 +118,7 @@ func (a *application) collectBackup(ctx context.Context) (configBackup, error) {
 	for _, camera := range cameras {
 		result.Cameras = append(result.Cameras, backupCamera{cameraConfig: cameraConfig{
 			ID: camera.id, Label: camera.label, URL: camera.url, LiveURL: camera.liveURL, Storage: camera.storage,
-			Folder: camera.folder, Group: camera.groupLabel, RetentionDays: camera.retentionDays,
+			Folder: camera.folder, Group: camera.groupLabel, RetentionDays: camera.retentionDays, RecordSchedule: camera.recordSchedule,
 		}, LiveOrder: camera.liveOrder})
 	}
 	for _, account := range a.users.list() {
@@ -170,7 +170,7 @@ func (b *configBackup) validate(root string) error {
 		item, err := rec.cameraFromStore(savedCamera{
 			id: camera.ID, label: camera.Label, url: camera.URL, liveURL: camera.LiveURL,
 			storage: camera.Storage, folder: camera.Folder, groupLabel: camera.Group,
-			retentionDays: camera.RetentionDays, liveOrder: camera.LiveOrder,
+			retentionDays: camera.RetentionDays, liveOrder: camera.LiveOrder, recordSchedule: camera.RecordSchedule,
 		}, defaultStorage)
 		if err != nil {
 			return errors.New("Disk, grup, atau folder kamera di backup tidak valid")
@@ -265,10 +265,14 @@ func (s *cameraStore) replaceConfiguration(ctx context.Context, b configBackup, 
 		}
 	}
 	for _, camera := range b.Cameras {
+		schedule, err := json.Marshal(camera.RecordSchedule)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO cameras(id, label, rtsp_url, live_url, storage_name,
-			recording_parent, retention_days, group_label, live_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			recording_parent, retention_days, group_label, live_order, record_schedule) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			camera.ID, camera.Label, camera.URL, camera.LiveURL, camera.Storage, camera.Folder,
-			camera.RetentionDays, camera.Group, camera.LiveOrder); err != nil {
+			camera.RetentionDays, camera.Group, camera.LiveOrder, string(schedule)); err != nil {
 			return err
 		}
 	}

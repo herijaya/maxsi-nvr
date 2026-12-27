@@ -20,16 +20,17 @@ import (
 )
 
 type devicePlacement struct {
-	Label         string     `yaml:"label"`
-	Group         string     `yaml:"group"`
-	Storage       string     `yaml:"storage"`
-	Folder        string     `yaml:"folder"`
-	AutoStart     bool       `yaml:"auto_start"`
-	LiveAutoStart bool       `yaml:"live_auto_start"`
-	RetentionDays int        `yaml:"retention_days"`
-	Off           []offHours `yaml:"off_hours"`
-	LiveStream    string     `yaml:"live_stream"`
-	Ignore        bool       `yaml:"ignore"`
+	Label          string         `yaml:"label"`
+	Group          string         `yaml:"group"`
+	Storage        string         `yaml:"storage"`
+	Folder         string         `yaml:"folder"`
+	AutoStart      bool           `yaml:"auto_start"`
+	LiveAutoStart  bool           `yaml:"live_auto_start"`
+	RetentionDays  int            `yaml:"retention_days"`
+	Off            []offHours     `yaml:"off_hours"`
+	RecordSchedule weeklySchedule `yaml:"record_schedule,omitempty"`
+	LiveStream     string         `yaml:"live_stream"`
+	Ignore         bool           `yaml:"ignore"`
 }
 
 type discoveryConfig struct {
@@ -77,6 +78,9 @@ func loadDiscovery(data []byte) (*discoveryConfig, error) {
 	for name, placement := range discovery.Devices {
 		if placement.Storage != "" && !storageNames[placement.Storage] {
 			return nil, fmt.Errorf("disk untuk stream %q belum ada di daftar storage", name)
+		}
+		if err := placement.RecordSchedule.validate(); err != nil {
+			return nil, fmt.Errorf("jadwal stream %q: %w", name, err)
 		}
 	}
 	return discovery, nil
@@ -181,6 +185,7 @@ func (d *discoveryConfig) cameraConfigs(streams map[string]json.RawMessage) []ca
 			URL: streamAddress(d.Go2RTC.RTSP, name), LiveURL: streamAddress(d.Go2RTC.RTSP, live),
 			Storage: device.Storage, Folder: device.Folder, AutoStart: device.AutoStart,
 			LiveAutoStart: device.LiveAutoStart, RetentionDays: device.RetentionDays, Off: device.Off,
+			RecordSchedule: device.RecordSchedule,
 		})
 	}
 	return cameras

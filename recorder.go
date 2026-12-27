@@ -31,17 +31,18 @@ var recordRetryIntervals = [...]time.Duration{
 }
 
 type cameraConfig struct {
-	ID            string     `json:"id"`
-	Label         string     `json:"label"`
-	Group         string     `json:"group"`
-	URL           string     `json:"url"`
-	LiveURL       string     `json:"live_url"`
-	Storage       string     `json:"storage"`
-	Folder        string     `json:"folder"`
-	AutoStart     bool       `json:"auto_start"`
-	LiveAutoStart bool       `json:"live_auto_start"`
-	RetentionDays int        `json:"retention_days"`
-	Off           []offHours `json:"off_hours"`
+	ID             string         `json:"id"`
+	Label          string         `json:"label"`
+	Group          string         `json:"group"`
+	URL            string         `json:"url"`
+	LiveURL        string         `json:"live_url"`
+	Storage        string         `json:"storage"`
+	Folder         string         `json:"folder"`
+	AutoStart      bool           `json:"auto_start"`
+	LiveAutoStart  bool           `json:"live_auto_start"`
+	RetentionDays  int            `json:"retention_days"`
+	Off            []offHours     `json:"off_hours"`
+	RecordSchedule weeklySchedule `json:"record_schedule"`
 }
 
 type offHours struct {
@@ -132,6 +133,9 @@ func newConfiguredRecorder(cfg config, root string) (*recorder, error) {
 		if item.RetentionDays < 0 || item.RetentionDays > 3650 {
 			return nil, fmt.Errorf("masa simpan kamera %s harus 0–3650 hari", item.ID)
 		}
+		if err := item.RecordSchedule.validate(); err != nil {
+			return nil, err
+		}
 		if item.LiveURL == "" {
 			item.LiveURL = item.URL
 		}
@@ -165,6 +169,7 @@ func newConfiguredRecorder(cfg config, root string) (*recorder, error) {
 		}
 		c := &camera{cameraConfig: item, root: root,
 			output: filepath.Join(root, item.ID), enabled: item.AutoStart, liveEnabled: item.LiveAutoStart}
+		c.scheduled = c.isScheduledOff(time.Now().In(tz))
 		r.cameras = append(r.cameras, c)
 		r.byID[item.ID] = c
 	}
@@ -196,6 +201,9 @@ func (r *recorder) storageMounted(name string) bool {
 }
 
 func (c *camera) isScheduledOff(now time.Time) bool {
+	if !c.RecordSchedule.allows(now) {
+		return true
+	}
 	clock := now.Format("15:04")
 	for _, period := range c.Off {
 		if period.From < period.To && clock >= period.From && clock < period.To ||
@@ -206,16 +214,26 @@ func (c *camera) isScheduledOff(now time.Time) bool {
 	return false
 }
 
-func (r *recorder) tick(ctx context.Context) {
+func (c *camera) refreshRecordingSchedule(now time.Time) {
+	wasScheduledOff := c.scheduled
+	c.scheduled = c.isScheduledOff(now)
+	if c.RecordSchedule.Enabled && wasScheduledOff && !c.scheduled {
+		c.resetRecordRetry()
+		c.lastError = ""
+		c.recordFailed = false
+	}
+}
+
+func (r *recorder) tick(ctx context.Context, now time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	now := time.Now()
+	localTime := now.In(r.tz)
 	mounted := make(map[string]bool, len(r.cfg.Storages))
 	for _, disk := range r.cfg.Storages {
 		mounted[disk.Name] = r.storageMounted(disk.Name)
 	}
 	for _, c := range r.cameras {
-		c.scheduled = c.isScheduledOff(now.In(r.tz))
+		c.refreshRecordingSchedule(localTime)
 		r.syncRelay(c)
 		if !c.enabled || c.unavailable || c.scheduled || !mounted[c.Storage] {
 			if c.cancel != nil {

@@ -16,16 +16,14 @@
   const cameraSelect = document.querySelector('#ai-camera');
   const cameraStatus = document.querySelector('#ai-camera-status');
   const customStorage = document.querySelector('#ai-custom-storage');
-  const scheduleToggle = cameraForm.elements.schedule_enabled;
-  const scheduleEditor = document.querySelector('#ai-schedule-editor');
-  const scheduleDays = document.querySelector('#ai-schedule-days');
+  const schedule = createWeeklySchedule(cameraForm.elements.schedule_enabled,
+    document.querySelector('#ai-schedule-editor'), document.querySelector('#ai-schedule-days'));
   const storagePreview = document.querySelector('#ai-storage-preview');
   const modelStatus = document.querySelector('#ai-model-status');
   const mqttStatus = document.querySelector('#ai-mqtt-status');
   const feedback = document.querySelector('#ai-feedback');
   const snapshot = document.querySelector('#ai-snapshot');
   const names = {auto: tr('Otomatis'), cpu: 'CPU', openvino: 'Intel OpenVINO', cuda: 'NVIDIA CUDA', tensorrt: 'NVIDIA TensorRT'};
-  const weekdays = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const date = new Intl.DateTimeFormat(uiLanguage, {dateStyle: 'medium', timeStyle: 'medium'});
   let config;
   let cameraID = "";
@@ -93,92 +91,6 @@
     if (custom) suggestFolders();
   }
 
-  function updateScheduleFields() {
-    scheduleEditor.hidden = !scheduleToggle.checked;
-    for (const row of scheduleDays.children) {
-      const selected = scheduleToggle.checked && row.querySelector('input[type=checkbox]').checked;
-      for (const clock of row.querySelectorAll('select[data-time-part]')) {
-        clock.disabled = !selected;
-        clock.required = selected;
-      }
-    }
-  }
-
-  function createScheduleClock(field, label, value) {
-    const clock = document.createElement('div');
-    clock.className = 'ai-schedule-clock';
-    clock.dataset.clock = field;
-    clock.setAttribute('role', 'group');
-    clock.setAttribute('aria-label', label);
-    const [hour = '', minute = ''] = (value || '').split(':');
-    for (const [part, count, selected, placeholder, description] of [
-      ['hour', 24, hour, 'JJ', 'Jam'],
-      ['minute', 60, minute, 'MM', 'Menit']
-    ]) {
-      if (part === 'minute') {
-        const separator = document.createElement('span');
-        separator.textContent = ':';
-        separator.setAttribute('aria-hidden', 'true');
-        clock.append(separator);
-      }
-      const picker = document.createElement('select');
-      picker.dataset.timePart = part;
-      picker.setAttribute('aria-label', label + ' · ' + tr(description));
-      picker.add(new Option(tr(placeholder), ''));
-      for (let index = 0; index < count; index++) picker.add(new Option(String(index).padStart(2, '0')));
-      picker.value = selected;
-      clock.append(picker);
-    }
-    return clock;
-  }
-
-  function scheduleClockValue(clock) {
-    const [hour, minute] = Array.from(clock.querySelectorAll('select'), picker => picker.value);
-    return hour && minute ? hour + ':' + minute : '';
-  }
-
-  function showSchedule(schedule) {
-    const windows = new Map((schedule?.windows || []).map(window => [window.day, window]));
-    scheduleToggle.checked = schedule?.enabled || false;
-    document.querySelector('#ai-schedule-timezone').textContent = config.timezone;
-    scheduleDays.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(day => {
-      const dayWindow = windows.get(day);
-      const name = tr(weekdays[day]);
-      const row = document.createElement('div');
-      row.className = 'ai-schedule-row';
-      row.dataset.day = String(day);
-      const label = document.createElement('label');
-      label.className = 'ai-check';
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.checked = Boolean(dayWindow);
-      label.append(checkbox, name);
-      row.append(label);
-      for (const [field, description] of [['from', 'Jam mulai'], ['to', 'Jam selesai']]) {
-        row.append(createScheduleClock(field, tr(description) + ' · ' + name, dayWindow?.[field]));
-      }
-      return row;
-    }));
-    updateScheduleFields();
-  }
-
-  function readSchedule() {
-    const windows = [];
-    for (const row of scheduleDays.children) {
-      if (!row.querySelector('input[type=checkbox]').checked) continue;
-      const from = scheduleClockValue(row.querySelector('[data-clock=from]'));
-      const to = scheduleClockValue(row.querySelector('[data-clock=to]'));
-      if (from && to) windows.push({day: Number(row.dataset.day), from, to});
-    }
-    if (scheduleToggle.checked && !windows.length) throw new Error(tr('Pilih minimal satu hari untuk jadwal deteksi'));
-    return {enabled: scheduleToggle.checked, windows};
-  }
-
-  scheduleToggle.addEventListener('change', updateScheduleFields);
-  scheduleDays.addEventListener('change', event => {
-    if (event.target.type === 'checkbox') updateScheduleFields();
-  });
-
   function showCamera() {
     const camera = currentCamera();
     cameraOptions.disabled = !camera;
@@ -192,7 +104,7 @@
     const settings = camera.config;
     const fields = cameraForm.elements;
     fields.enabled.checked = settings.enabled;
-    showSchedule(settings.schedule);
+    schedule.show(settings.schedule, config.timezone);
     fields.storage_mode.value = settings.storage_mode;
     fields.disk.replaceChildren(new Option(tr('Pilih disk'), ''), ...config.disks.map(disk => {
       const option = new Option(disk.mounted ? disk.name : disk.name + tr(' (tidak terpasang)'), disk.name);
@@ -368,7 +280,7 @@
     const result = await patch('/api/ai/cameras/' + encodeURIComponent(id), {
       enabled, storage_mode: fields.storage_mode.value,
       disk: fields.disk.value, folder: fields.folder.value.trim(),
-      days: Number(fields.days.value), classes, schedule: readSchedule()
+      days: Number(fields.days.value), classes, schedule: schedule.read()
     });
     document.dispatchEvent(new CustomEvent('ai-camera-saved', {detail: {id, enabled: result.active}}));
   });

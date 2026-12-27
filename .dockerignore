@@ -10,6 +10,7 @@
 !playback.js
 !backup.js
 !ai.js
+!weekly-schedule.js
 !ai_worker.py
 !watch.html
 !home-assistant-addon/

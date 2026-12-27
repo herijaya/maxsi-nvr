@@ -45,6 +45,9 @@ var backupJS []byte
 //go:embed ai.js
 var aiJS []byte
 
+//go:embed weekly-schedule.js
+var weeklyScheduleJS []byte
+
 //go:embed watch.html
 var watchPage []byte
 
@@ -318,6 +321,9 @@ func (a *application) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "/ai.js":
 			sendFile(w, 200, "text/javascript; charset=utf-8", aiJS)
 			return
+		case "/weekly-schedule.js":
+			sendFile(w, 200, "text/javascript; charset=utf-8", weeklyScheduleJS)
+			return
 		case "/backup.js":
 			sendFile(w, 200, "text/javascript; charset=utf-8", backupJS)
 			return
@@ -506,7 +512,7 @@ func viewerRequest(r *http.Request) bool {
 		return false
 	}
 	switch r.URL.Path {
-	case "/api/status", "/api/ai/events", "/ai.js", "/live.js", "/playback.js", "/users.js", "/backup.js",
+	case "/api/status", "/api/ai/events", "/ai.js", "/weekly-schedule.js", "/live.js", "/playback.js", "/users.js", "/backup.js",
 		"/api/playback/disks", "/api/playback/cameras", "/api/playback/folder", playbackFileURL:
 		return true
 	default:
@@ -555,14 +561,15 @@ func (a *application) shareCamera(w http.ResponseWriter, id string, access userA
 }
 
 type cameraInput struct {
-	Name          string  `json:"name"`
-	URL           string  `json:"url"`
-	LiveURL       string  `json:"live_url"`
-	Storage       string  `json:"storage"`
-	Folder        *string `json:"folder"`
-	RetentionDays *int    `json:"retention_days"`
-	Group         *string `json:"group"`
-	LiveOrder     *int    `json:"live_order"`
+	Name           string          `json:"name"`
+	URL            string          `json:"url"`
+	LiveURL        string          `json:"live_url"`
+	Storage        string          `json:"storage"`
+	Folder         *string         `json:"folder"`
+	RetentionDays  *int            `json:"retention_days"`
+	Group          *string         `json:"group"`
+	LiveOrder      *int            `json:"live_order"`
+	RecordSchedule *weeklySchedule `json:"record_schedule,omitempty"`
 }
 
 func (a *application) cameraDetails(w http.ResponseWriter, id string, access userAccess) {
@@ -582,8 +589,9 @@ func (a *application) cameraDetails(w http.ResponseWriter, id string, access use
 	retentionDays := camera.RetentionDays
 	group := camera.groupLabel
 	liveOrder := camera.liveOrder
+	schedule := camera.RecordSchedule
 	data := cameraInput{Name: camera.Label, URL: camera.URL, LiveURL: camera.LiveURL,
-		Storage: camera.Storage, Folder: &folder, RetentionDays: &retentionDays, Group: &group, LiveOrder: &liveOrder}
+		Storage: camera.Storage, Folder: &folder, RetentionDays: &retentionDays, Group: &group, LiveOrder: &liveOrder, RecordSchedule: &schedule}
 	a.rec.mu.Unlock()
 	sendJSON(w, 200, data)
 }
@@ -622,6 +630,12 @@ func readCameraInput(w http.ResponseWriter, r *http.Request) (cameraInput, bool)
 		sendJSON(w, 400, map[string]string{"error": "Urutan kamera harus bilangan bulat dari 0 sampai 2147483647"})
 		return input, false
 	}
+	if input.RecordSchedule != nil {
+		if err := input.RecordSchedule.validate(); err != nil {
+			sendJSON(w, 400, map[string]string{"error": err.Error()})
+			return input, false
+		}
+	}
 	return input, true
 }
 
@@ -655,6 +669,9 @@ func (a *application) addCamera(w http.ResponseWriter, r *http.Request, access u
 	}
 	if input.LiveOrder != nil {
 		entry.liveOrder = *input.LiveOrder
+	}
+	if input.RecordSchedule != nil {
+		entry.recordSchedule = *input.RecordSchedule
 	}
 	a.rec.mu.Lock()
 	defer a.rec.mu.Unlock()
@@ -754,6 +771,10 @@ func (a *application) editCamera(w http.ResponseWriter, r *http.Request, id stri
 	if input.LiveOrder != nil {
 		saved.liveOrder = *input.LiveOrder
 	}
+	saved.recordSchedule = target.RecordSchedule
+	if input.RecordSchedule != nil {
+		saved.recordSchedule = *input.RecordSchedule
+	}
 	if target.namedDirectory || input.Storage != "" || input.Folder != nil {
 		saved.storage, saved.folder = storage, folder
 	}
@@ -779,6 +800,12 @@ func (a *application) editCamera(w http.ResponseWriter, r *http.Request, id stri
 	target.RetentionDays = saved.retentionDays
 	target.Group, target.groupLabel = placement.Group, placement.groupLabel
 	target.liveOrder = placement.liveOrder
+	target.RecordSchedule = placement.RecordSchedule
+	wasScheduledOff := target.scheduled
+	target.refreshRecordingSchedule(time.Now().In(a.rec.tz))
+	if !wasScheduledOff && target.scheduled && target.cancel != nil {
+		target.cancel()
+	}
 	if recordChanged || pathChanged {
 		target.lastError = ""
 		target.resetRecordRetry()
@@ -878,6 +905,9 @@ func (a *application) control(ctx context.Context, name, action string, access u
 		c.resetRecordRetry()
 	}
 	c.enabled = action != "stop"
+	if c.RecordSchedule.Enabled {
+		c.refreshRecordingSchedule(time.Now().In(a.rec.tz))
+	}
 	if !c.enabled {
 		a.web.stop(c.ID + "-record")
 	}
@@ -997,7 +1027,7 @@ func (a *application) status(w http.ResponseWriter, token string, access userAcc
 		disks = append(disks, usage)
 	}
 	sendJSON(w, 200, map[string]any{"cameras": cameras, "disks": disks, "default_storage": a.defaultStorage, "account": access,
-		"token": token, "discovery_error": discoveryError})
+		"token": token, "discovery_error": discoveryError, "timezone": a.rec.cfg.Timezone})
 }
 
 func main() {
@@ -1127,7 +1157,7 @@ func main() {
 	ticks := time.NewTicker(time.Second)
 	defer ticks.Stop()
 	for ctx.Err() == nil {
-		rec.tick(ctx)
+		rec.tick(ctx, time.Now())
 		ai.reconcile()
 		select {
 		case <-ticks.C:

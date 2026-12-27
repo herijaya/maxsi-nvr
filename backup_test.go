@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestBackupRestoreKeepsCredentialsAndConfiguration(t *testing.T) {
@@ -25,8 +26,10 @@ func TestBackupRestoreKeepsCredentialsAndConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	monday := time.Monday
 	managed := savedCamera{id: "terdaftar", label: "Gudang", url: "rtsp://192.0.2.11/main", liveURL: "rtsp://192.0.2.11/sub",
-		storage: "default", folder: "rumah/gudang", groupLabel: "Tim Gudang", retentionDays: 5, liveOrder: 3}
+		storage: "default", folder: "rumah/gudang", groupLabel: "Tim Gudang", retentionDays: 5, liveOrder: 3,
+		recordSchedule: weeklySchedule{Enabled: true, Windows: []weeklyWindow{{Day: &monday, From: "22:00", To: "06:00"}}}}
 	if err := source.add(ctx, managed); err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +94,8 @@ func TestBackupRestoreKeepsCredentialsAndConfiguration(t *testing.T) {
 	}
 	if saved.Label != managed.label || saved.URL != managed.url || saved.LiveURL != managed.liveURL ||
 		saved.Folder != managed.folder || saved.groupLabel != managed.groupLabel ||
-		saved.RetentionDays != managed.retentionDays || saved.liveOrder != managed.liveOrder {
+		saved.RetentionDays != managed.retentionDays || saved.liveOrder != managed.liveOrder ||
+		!saved.RecordSchedule.Enabled || len(saved.RecordSchedule.Windows) != 1 || saved.RecordSchedule.Windows[0].To != "06:00" {
 		t.Fatal("camera settings changed during the backup round trip")
 	}
 	disk := restored.storageConfigs()[0]

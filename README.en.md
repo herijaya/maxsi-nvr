@@ -39,6 +39,8 @@ Open **Cameras → Add camera**. Enter a name, the **RTSP Record** URL, and the 
 
 New cameras start with **Live OFF** and **Record OFF**. Enable the functions you want. The **Order** field controls where the camera appears in the camera list and Live view. Open **Share** on a camera to copy its **RTSP**, **WebRTC**, **MSE**, or **HLS** link, or its Home Assistant card YAML.
 
+Use **Recording schedule** when adding or editing a camera to select recording days and times. When **Record** is on, the camera records during the selected windows in the NVR time zone. An earlier end time falls on the following day. Use `00:00–00:00` for a full day.
+
 ## Storage and playback
 
 By default, recordings are stored in `recordings/`. Segments are about 15 minutes long, with cuts aligned to camera keyframes. To change the default location, create a `.env` file in the project directory and set `CCTV_RECORDINGS` to a path on the recording host.

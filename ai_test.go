@@ -192,7 +192,7 @@ func TestAIScheduleHonorsDailyHoursAndOvernight(t *testing.T) {
 		t.Fatal(err)
 	}
 	monday, tuesday, sunday := time.Monday, time.Tuesday, time.Sunday
-	schedule := aiSchedule{Enabled: true, Windows: []aiWindow{
+	schedule := weeklySchedule{Enabled: true, Windows: []weeklyWindow{
 		{Day: &monday, From: "08:00", To: "10:00"},
 		{Day: &tuesday, From: "00:00", To: "00:00"},
 		{Day: &sunday, From: "22:00", To: "06:00"},
@@ -221,15 +221,15 @@ func TestAIScheduleHonorsDailyHoursAndOvernight(t *testing.T) {
 			t.Errorf("%s in %s: allowed=%v, want %v", test.date, zone, got, test.active)
 		}
 	}
-	if !(aiSchedule{}).allows(time.Now()) {
+	if !(weeklySchedule{}).allows(time.Now()) {
 		t.Fatal("existing camera without a schedule must stay eligible at all times")
 	}
-	for _, invalid := range []aiSchedule{
+	for _, invalid := range []weeklySchedule{
 		{Enabled: true},
-		{Enabled: true, Windows: []aiWindow{{From: "08:00", To: "09:00"}}},
-		{Windows: []aiWindow{{Day: &monday, From: "8:00", To: "09:00"}}},
-		{Windows: []aiWindow{{Day: &monday, From: "10:00", To: "10:00"}}},
-		{Windows: []aiWindow{schedule.Windows[0], schedule.Windows[0]}},
+		{Enabled: true, Windows: []weeklyWindow{{From: "08:00", To: "09:00"}}},
+		{Windows: []weeklyWindow{{Day: &monday, From: "8:00", To: "09:00"}}},
+		{Windows: []weeklyWindow{{Day: &monday, From: "10:00", To: "10:00"}}},
+		{Windows: []weeklyWindow{schedule.Windows[0], schedule.Windows[0]}},
 	} {
 		if invalid.validate() == nil {
 			t.Errorf("invalid schedule accepted: %+v", invalid)

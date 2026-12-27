@@ -17,6 +17,7 @@ func exportPublic(output string) error {
 		"playback.go", "playback_test.go", "playback.js",
 		"backup.go", "backup_test.go", "backup.js",
 		"ai.go", "ai_api.go", "ai_store.go", "ai_mqtt.go", "ai_worker.py", "ai.js", "ai_test.go",
+		"weekly_schedule.go", "weekly-schedule.js",
 		"telegram.go", "telegram_test.go", "home_assistant.go",
 		"compose.ai-intel.yaml", "compose.ai-nvidia.yaml",
 		"web_streams.go", "web_streams_test.go", "web_rtc.go", "watch.html",

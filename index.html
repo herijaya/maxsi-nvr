@@ -338,6 +338,19 @@
             </label>
             <p>0 berarti tanpa batas umur. Batas kapasitas disk tetap berlaku.</p>
           </fieldset>
+          <fieldset id="record-schedule" class="camera-field-wide">
+            <legend>Jadwal perekaman</legend>
+            <label class="schedule-day-toggle"><input type="checkbox" id="record-schedule-enabled"> Gunakan jadwal mingguan</label>
+            <div id="record-schedule-editor" hidden>
+              <p>Jadwal berlaku saat Rekam ON.</p>
+              <p><span>Zona waktu</span> <strong data-schedule-timezone></strong></p>
+              <div class="ai-schedule-row ai-schedule-header" aria-hidden="true">
+                <span>Hari</span><span>Jam mulai</span><span>Jam selesai</span>
+              </div>
+              <div id="record-schedule-days"></div>
+              <p>Jam selesai yang lebih awal berarti hari berikutnya. Gunakan 00:00–00:00 untuk sepanjang hari.</p>
+            </div>
+          </fieldset>
         </div>
         <p id="camera-registration-error" role="alert" hidden></p>
         <div class="camera-actions">
@@ -459,6 +472,7 @@
       </div>
     </dialog>
   </main>
+  <script src="/weekly-schedule.js"></script>
   <script>
     localizeUI(document);
     const appNavigation = document.querySelector('#app-navigation');
@@ -692,6 +706,9 @@
     const cameraError = document.querySelector('#camera-registration-error');
     const cameraShowURLs = document.querySelector('#show-camera-urls');
     const cameraStorage = cameraForm.elements.storage;
+    const recordSchedule = createWeeklySchedule(document.querySelector('#record-schedule-enabled'),
+      document.querySelector('#record-schedule-editor'), document.querySelector('#record-schedule-days'));
+    let recordingTimezone = '';
     const cameraFolder = cameraForm.elements.folder;
     const browseFolders = document.querySelector('#browse-recording-folders');
     const folderBrowser = document.querySelector('#folder-browser');
@@ -776,6 +793,7 @@
       cameraStorage.value = camera?.storage || defaultStorage;
       cameraForm.elements.retention_days.value = camera?.retention_days ?? 0;
       cameraForm.elements.live_order.value = camera?.live_order || '';
+      recordSchedule.show(camera?.record_schedule, recordingTimezone);
       cameraGroup.value = camera ? (cameraList.find(item => item.id === camera.id)?.group || '') :
         (cameraGroup.options[0]?.value || '');
       showNewGroupField();
@@ -1112,6 +1130,7 @@
         const response = await fetch('/api/status');
         if (response.status === 401) return location.reload();
         const data = await response.json();
+        recordingTimezone = data.timezone || '';
         if (!response.ok) throw new Error(tr(data.error));
         token = data.token;
         activeAccount = data.account;
@@ -1331,6 +1350,7 @@
         const dataToSave = Object.fromEntries(new FormData(cameraForm));
         dataToSave.retention_days = Number(dataToSave.retention_days);
         dataToSave.live_order = Number(dataToSave.live_order);
+        dataToSave.record_schedule = recordSchedule.read();
         dataToSave.group = cameraGroup.value === '__new__' ? newCameraGroup.value.trim() :
           (groupChoices.get(cameraGroup.value) || '');
         const response = await fetch(id ? '/api/cameras/' + encodeURIComponent(id) : '/api/cameras', {
@@ -1394,7 +1414,7 @@
           <legend>Jadwal deteksi</legend>
           <label class="ai-check"><input type="checkbox" name="schedule_enabled"> Gunakan jadwal mingguan</label>
           <div id="ai-schedule-editor" hidden>
-            <p><span>Zona waktu</span> <strong id="ai-schedule-timezone"></strong></p>
+            <p><span>Zona waktu</span> <strong id="ai-schedule-timezone" data-schedule-timezone></strong></p>
             <div class="ai-schedule-row ai-schedule-header" aria-hidden="true">
               <span>Hari</span><span>Jam mulai</span><span>Jam selesai</span>
             </div>

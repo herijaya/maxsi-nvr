@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -18,17 +19,18 @@ import (
 var errCameraNameTaken = errors.New("nama kamera sudah dipakai")
 
 type savedCamera struct {
-	id            string
-	label         string
-	url           string
-	liveURL       string
-	storage       string
-	folder        string
-	enabled       bool
-	liveEnabled   bool
-	retentionDays int
-	groupLabel    string
-	liveOrder     int
+	id             string
+	label          string
+	url            string
+	liveURL        string
+	storage        string
+	folder         string
+	enabled        bool
+	liveEnabled    bool
+	retentionDays  int
+	groupLabel     string
+	liveOrder      int
+	recordSchedule weeklySchedule
 }
 
 type cameraStore struct{ db *sql.DB }
@@ -73,6 +75,7 @@ func initStateSchema(db *sql.DB) error {
 		retention_days INTEGER NOT NULL DEFAULT 0 CHECK (retention_days BETWEEN 0 AND 3650),
 		group_label TEXT NOT NULL DEFAULT '',
 		live_order INTEGER NOT NULL DEFAULT 0 CHECK (live_order BETWEEN 0 AND 2147483647),
+		record_schedule TEXT NOT NULL DEFAULT '{}',
 		enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
 		live_enabled INTEGER NOT NULL DEFAULT 0 CHECK (live_enabled IN (0, 1))
 	)`); err != nil {
@@ -102,6 +105,7 @@ func initStateSchema(db *sql.DB) error {
 		{"retention_days", "ALTER TABLE cameras ADD COLUMN retention_days INTEGER NOT NULL DEFAULT 0 CHECK (retention_days BETWEEN 0 AND 3650)"},
 		{"group_label", "ALTER TABLE cameras ADD COLUMN group_label TEXT NOT NULL DEFAULT ''"},
 		{"live_order", "ALTER TABLE cameras ADD COLUMN live_order INTEGER NOT NULL DEFAULT 0 CHECK (live_order BETWEEN 0 AND 2147483647)"},
+		{"record_schedule", "ALTER TABLE cameras ADD COLUMN record_schedule TEXT NOT NULL DEFAULT '{}'"},
 	} {
 		var exists bool
 		if err := tx.QueryRow("SELECT EXISTS (SELECT 1 FROM pragma_table_info('cameras') WHERE name = ?)",
@@ -167,7 +171,7 @@ func initStateSchema(db *sql.DB) error {
 
 func (s *cameraStore) list() ([]savedCamera, error) {
 	rows, err := s.db.Query(`SELECT id, label, rtsp_url, live_url, enabled, live_enabled,
-		storage_name, recording_parent, retention_days, group_label, live_order FROM cameras ORDER BY rowid`)
+		storage_name, recording_parent, retention_days, group_label, live_order, record_schedule FROM cameras ORDER BY rowid`)
 	if err != nil {
 		return nil, err
 	}
@@ -175,8 +179,12 @@ func (s *cameraStore) list() ([]savedCamera, error) {
 	var cameras []savedCamera
 	for rows.Next() {
 		var camera savedCamera
+		var schedule string
 		if err := rows.Scan(&camera.id, &camera.label, &camera.url, &camera.liveURL, &camera.enabled,
-			&camera.liveEnabled, &camera.storage, &camera.folder, &camera.retentionDays, &camera.groupLabel, &camera.liveOrder); err != nil {
+			&camera.liveEnabled, &camera.storage, &camera.folder, &camera.retentionDays, &camera.groupLabel, &camera.liveOrder, &schedule); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(schedule), &camera.recordSchedule); err != nil {
 			return nil, err
 		}
 		cameras = append(cameras, camera)
@@ -185,10 +193,14 @@ func (s *cameraStore) list() ([]savedCamera, error) {
 }
 
 func (s *cameraStore) add(ctx context.Context, camera savedCamera) error {
+	schedule, err := json.Marshal(camera.recordSchedule)
+	if err != nil {
+		return err
+	}
 	result, err := s.db.ExecContext(ctx, `INSERT INTO cameras(id, label, rtsp_url, live_url,
-		storage_name, recording_parent, retention_days, group_label, live_order)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(label) DO NOTHING`,
-		camera.id, camera.label, camera.url, camera.liveURL, camera.storage, camera.folder, camera.retentionDays, camera.groupLabel, camera.liveOrder)
+		storage_name, recording_parent, retention_days, group_label, live_order, record_schedule)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(label) DO NOTHING`,
+		camera.id, camera.label, camera.url, camera.liveURL, camera.storage, camera.folder, camera.retentionDays, camera.groupLabel, camera.liveOrder, string(schedule))
 	if err != nil {
 		return err
 	}
@@ -215,9 +227,13 @@ func (s *cameraStore) delete(ctx context.Context, id string) error {
 }
 
 func (s *cameraStore) update(ctx context.Context, camera savedCamera) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE cameras SET label = ?, rtsp_url = ?, live_url = ?,
-		storage_name = ?, recording_parent = ?, retention_days = ?, group_label = ?, live_order = ? WHERE id = ?`,
-		camera.label, camera.url, camera.liveURL, camera.storage, camera.folder, camera.retentionDays, camera.groupLabel, camera.liveOrder, camera.id)
+	schedule, err := json.Marshal(camera.recordSchedule)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, `UPDATE cameras SET label = ?, rtsp_url = ?, live_url = ?,
+		storage_name = ?, recording_parent = ?, retention_days = ?, group_label = ?, live_order = ?, record_schedule = ? WHERE id = ?`,
+		camera.label, camera.url, camera.liveURL, camera.storage, camera.folder, camera.retentionDays, camera.groupLabel, camera.liveOrder, string(schedule), camera.id)
 	return err
 }
 
@@ -297,6 +313,7 @@ func (r *recorder) cameraFromStore(saved savedCamera, storage string) (*camera, 
 	cfg.Cameras = []cameraConfig{{
 		ID: saved.id, Label: saved.label, URL: saved.url, Storage: storage, AutoStart: saved.enabled,
 		LiveURL: saved.liveURL, LiveAutoStart: saved.liveEnabled, RetentionDays: saved.retentionDays, Group: group,
+		RecordSchedule: saved.recordSchedule,
 	}}
 	validated, err := newConfiguredRecorder(cfg, r.root)
 	if err != nil {
