@@ -384,7 +384,8 @@ dialog :is(p, select, .camera-actions) { margin-top: 10px; }
   grid-auto-rows: minmax(0, 1fr);
   gap: clamp(5px, 1vw, 13px);
 }
-#live-grid > article { display: flex; position: relative; min-width: 0; overflow: hidden; border-radius: 9px; background: #070b10; }
+#live-grid > article { display: flex; position: relative; min-width: 0; overflow: hidden; border-radius: 9px; }
+#live-grid > article:not(:has(.live-picture > :is(video, img):not([hidden]))) { background: #070b10; }
 #live-grid > .live-featured { grid-column: span 2; }
 #live-grid[data-count="1"] > .live-featured { grid-column: 1 / -1; }
 @media (min-width: 1001px), (orientation: landscape) and (max-height: 480px) {
