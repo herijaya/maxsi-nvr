@@ -103,7 +103,7 @@ stream: garasi_live
 mode: webrtc,mse
 ```
 
-Daftar alias tersedia di **Pengaturan → Home Assistant → Nama stream untuk kartu**. Kartu mencoba WebRTC lalu MSE secara bawaan. Untuk WebRTC dari perangkat lain, alamat yang diiklankan oleh MAXsi NVR harus dapat dijangkau browser pada port UDP WebRTC. Kartu tersedia untuk pengguna yang sudah masuk ke Home Assistant. Opsi visibilitas dashboard mengatur tampilan kartu dan tab. Jika resource dashboard dikelola lewat YAML, tambahkan `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.2` sebagai resource bertipe `module`.
+Daftar alias tersedia di **Pengaturan → Home Assistant → Nama stream untuk kartu**. Kartu mencoba WebRTC lalu MSE secara bawaan. Untuk WebRTC dari perangkat lain, alamat yang diiklankan oleh MAXsi NVR harus dapat dijangkau browser pada port UDP WebRTC. Kartu tersedia untuk pengguna yang sudah masuk ke Home Assistant. Opsi visibilitas dashboard mengatur tampilan kartu dan tab. Jika resource dashboard dikelola lewat YAML, tambahkan `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.4` sebagai resource bertipe `module`.
 
 ## Fitur opsional
 

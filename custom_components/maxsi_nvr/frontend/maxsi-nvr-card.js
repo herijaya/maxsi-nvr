@@ -1,31 +1,50 @@
 import { playLiveStream } from "./player.js?v=0.2.2";
 
 const modes = { "webrtc,mse": "auto", webrtc: "webrtc", mse: "mse" };
+const overlayDuration = 3200;
 
 class MaxsiNvrCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" }).innerHTML = `
       <style>
-        ha-card { display: block; overflow: hidden; }
-        header { display: flex; justify-content: space-between; align-items: center;
-          padding: 10px 14px; gap: 8px; font-weight: 600; }
-        output { font-size: .75rem; color: var(--secondary-text-color); }
-        .picture { position: relative; background: #111; aspect-ratio: 16 / 9; }
+        ha-card { display: block; overflow: hidden; border: 0; border-radius: 9px;
+          background: transparent; box-shadow: none; }
+        .picture { position: relative; background: #070b10; aspect-ratio: 16 / 9; }
         video { display: block; width: 100%; height: 100%; object-fit: contain; }
+        header { position: absolute; inset: 8px 8px auto; display: flex;
+          justify-content: space-between; align-items: flex-start; gap: 6px;
+          opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+        header span, output { background: #080d15c9; color: #f5f8ff;
+          border-radius: 8px; padding: 5px 8px; font-size: .8rem; line-height: 1.3; }
+        header span { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+          white-space: nowrap; font-weight: 650; }
+        output { flex: none; color: #d2dbe9; font-size: .69rem; }
+        output:empty, .status:empty { display: none; }
+        .picture.show-overlay header, .picture:has(:focus-visible) header { opacity: 1; }
+        @media (hover: hover) and (pointer: fine) {
+          .picture:hover header { opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          header { transition: none; }
+        }
         .status { position: absolute; left: 0; right: 0; top: 50%;
           transform: translateY(-50%); margin: 0; padding: 0 12px;
           text-align: center; color: white; pointer-events: none; }
       </style>
       <ha-card>
-        <header><span></span><output></output></header>
         <div class="picture">
           <video controls muted playsinline aria-label="MAXsi NVR video"></video>
+          <header><span></span><output></output></header>
           <p class="status" role="status"></p>
         </div>
       </ha-card>`;
     this._title = this.shadowRoot.querySelector("header span");
     this._modeLabel = this.shadowRoot.querySelector("output");
+    this._picture = this.shadowRoot.querySelector(".picture");
+    this._picture.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch") this._showOverlay();
+    });
     this._video = this.shadowRoot.querySelector("video");
     this._status = this.shadowRoot.querySelector(".status");
     this._onVisibility = () => this._syncPlayback();
@@ -65,11 +84,19 @@ class MaxsiNvrCard extends HTMLElement {
     this._observer.disconnect();
     this._visible = false;
     document.removeEventListener("visibilitychange", this._onVisibility);
+    clearTimeout(this._overlayTimer);
+    this._picture.classList.remove("show-overlay");
     this._stopPlayback();
   }
 
   getCardSize() {
     return 4;
+  }
+
+  _showOverlay() {
+    clearTimeout(this._overlayTimer);
+    this._picture.classList.add("show-overlay");
+    this._overlayTimer = setTimeout(() => this._picture.classList.remove("show-overlay"), overlayDuration);
   }
 
   _stopPlayback() {
@@ -85,6 +112,7 @@ class MaxsiNvrCard extends HTMLElement {
       return;
     }
     if (this._stop || !this._hass || !this._stream) return;
+    this._showOverlay();
     let protocol;
     const endpoint = "/api/maxsi_nvr/stream/" + encodeURIComponent(this._stream) + "/";
     this._stop = playLiveStream(this._video, this._status, {
@@ -97,7 +125,10 @@ class MaxsiNvrCard extends HTMLElement {
         {...options, headers: Object.fromEntries(options.headers)}
       ),
       onMode: mode => { protocol = mode; },
-      onPlaying: () => { this._modeLabel.textContent = protocol === "webrtc" ? "WebRTC" : "MSE"; },
+      onPlaying: () => {
+        this._modeLabel.textContent = protocol === "webrtc" ? "RTC" : "MSE";
+        this._showOverlay();
+      },
       onFailure: error => {
         this._modeLabel.textContent = "";
         this._status.textContent = error.message;
