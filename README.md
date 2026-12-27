@@ -116,8 +116,10 @@ Klik **Ganti kunci web** untuk mencabut tautan WebRTC, MSE, dan HLS lama dari su
 
 ## Kartu dashboard Home Assistant
 
-1. Buka badge HACS di atas, atau tambahkan `https://github.com/herijaya/maxsi-nvr` di **HACS → ⋮ → Custom repositories** sebagai **Integration**. Di Home Assistant 2026.11 ke atas, gunakan **Settings → Marketplace**. Unduh **MAXsi NVR**. Untuk pemasangan manual, salin `custom_components/maxsi_nvr/` ke folder konfigurasi Home Assistant dengan struktur yang sama.
-2. Mulai ulang Home Assistant. Buka **Settings → Devices & services → Add integration → MAXsi NVR**. Isi alamat LAN NVR di **MAXsi NVR address**. Jika NVR hanya mendengarkan di loopback, jalankan `compose.ha-backend.yaml` dengan `CCTV_HA_BIND` berisi alamat LAN NVR dan port `49180`, serta `CCTV_HA_CLIENT` berisi IP Home Assistant.
+Menu **Settings → Apps → MAXsi NVR** adalah halaman add-on panel sidebar. Untuk memasang kartu dashboard, mulai dari HACS atau Marketplace.
+
+1. Buka badge HACS di atas, atau tambahkan `https://github.com/herijaya/maxsi-nvr` di **HACS → ⋮ → Custom repositories** sebagai **Integration**. Di Home Assistant 2026.11 ke atas, gunakan **Settings → Marketplace**. Klik **Download** untuk **MAXsi NVR**. Untuk pemasangan manual, salin `custom_components/maxsi_nvr/` ke folder konfigurasi Home Assistant sampai `/config/custom_components/maxsi_nvr/manifest.json` tersedia.
+2. Mulai ulang Home Assistant. Buka **Settings → Devices & services → Add integration → MAXsi NVR**, atau [buka formulir konfigurasi MAXsi NVR](https://my.home-assistant.io/redirect/config_flow_start/?domain=maxsi_nvr). Isi alamat LAN NVR di **MAXsi NVR address**. Jika NVR hanya mendengarkan di loopback, jalankan `compose.ha-backend.yaml` dengan `CCTV_HA_BIND` berisi alamat LAN NVR dan port `49180`, serta `CCTV_HA_CLIENT` berisi IP Home Assistant.
 3. Di **Named streams**, masukkan pemetaan nama ke tautan lengkap **WebRTC** dari **Bagikan**. Pilih **Live** atau **Rekam** saat menyalin tautan. Contohnya `maxsics_live: "TAUTAN_WEBRTC_LIVE"` dan `maxsics_record: "TAUTAN_WEBRTC_REKAM"`. Nama itu bisa dipakai ulang di beberapa kartu.
 4. Di dashboard Home Assistant, buka mode edit, tambah kartu **Manual**, lalu masukkan YAML berikut.
 
