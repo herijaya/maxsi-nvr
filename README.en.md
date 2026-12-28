@@ -37,6 +37,24 @@ Find versioned source archives, the Home Assistant integration ZIP, and checksum
 
 4. Open the [local dashboard](http://localhost:49180), sign in with `admin` / `admin`, and change the password under **Users**. English is the default. You can switch to Bahasa Indonesia on the sign-in page or under **Settings → Display language**.
 
+### Run the prebuilt Docker image
+
+[GitHub Packages](https://github.com/herijaya/maxsi-nvr/pkgs/container/maxsi-nvr) provides a CPU image for **Linux amd64**. Download and extract the release source ZIP and prepare `cameras.json` as in the installation steps above. Create `compose.image.yaml` next to `compose.yaml` with the following contents.
+
+```yaml
+services:
+  cctv:
+    image: ghcr.io/herijaya/maxsi-nvr:v0.2.12
+```
+
+Start Compose without building the image locally.
+
+```sh
+docker compose -f compose.yaml -f compose.image.yaml up -d --no-build
+```
+
+Use the tag that matches the source ZIP version. For the Intel or NVIDIA GPU detection profile, build from source with the corresponding Compose override.
+
 ### Add your first camera
 
 Open **Cameras → Add camera**. Enter a name, the **RTSP Record** URL, and the **RTSP Live** URL. Use the main stream for recording and the substream for live preview when your camera provides both. Choose a group, disk, parent folder, and retention period as needed. MAXsi NVR creates a subfolder named after the camera in the selected location.

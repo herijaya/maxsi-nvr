@@ -37,6 +37,24 @@ Unduh versi bernomor, ZIP integrasi Home Assistant, dan checksum di [GitHub Rele
 
 4. Buka [dashboard lokal](http://localhost:49180), masuk dengan `admin` / `admin`, lalu ganti kata sandi di **Users**. Pilih **Bahasa Indonesia** dari halaman login atau **Settings → Display language** jika diperlukan.
 
+### Jalankan image Docker siap pakai
+
+[GitHub Packages](https://github.com/herijaya/maxsi-nvr/pkgs/container/maxsi-nvr) menyediakan image CPU untuk **Linux amd64**. Unduh dan ekstrak source ZIP dari rilis, lalu siapkan `cameras.json` seperti langkah instalasi di atas. Di samping `compose.yaml`, buat file `compose.image.yaml` dengan isi berikut.
+
+```yaml
+services:
+  cctv:
+    image: ghcr.io/herijaya/maxsi-nvr:v0.2.12
+```
+
+Jalankan Compose tanpa membangun image secara lokal.
+
+```sh
+docker compose -f compose.yaml -f compose.image.yaml up -d --no-build
+```
+
+Gunakan tag yang sama dengan versi source ZIP. Untuk profil deteksi GPU Intel atau NVIDIA, gunakan langkah build dari source dengan konfigurasi Compose GPU yang sesuai.
+
 ### Tambahkan kamera pertama
 
 Di **Cameras**, klik **Add camera**. Masukkan nama, alamat **RTSP Record**, dan alamat **RTSP Live**. Biasanya stream utama dipakai untuk rekaman dan substream untuk pratinjau. Pilih grup, disk, folder induk, dan masa simpan sesuai kebutuhan. MAXsi NVR membuat subfolder berdasarkan nama kamera di lokasi yang dipilih.
