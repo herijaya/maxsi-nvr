@@ -4,11 +4,12 @@
 
 MAXsi NVR merekam kamera IP melalui RTSP dan menyediakan dashboard untuk memantau siaran, memutar rekaman, serta mengatur penyimpanan. Aplikasi berjalan di komputer Anda dan dapat digunakan melalui browser.
 
-- **Live** menampilkan hingga enam kamera per halaman dan mengelompokkannya berdasarkan grup.
-- **Perekaman** menyimpan video ke MKV tanpa enkode ulang. Sakelar Live dan Rekam dapat diatur terpisah.
-- **Playback** menelusuri rekaman berdasarkan disk, kamera, dan tanggal, serta menyediakan unduhan file asli.
+- **[Kamera dan Live](#kamera-live-dan-perekaman)** dengan filter status, pratinjau, grup, layar penuh, dan relay RTSP bawaan.
+- **[Perekaman](#kamera-live-dan-perekaman)** ke MKV tanpa enkode ulang, dengan sakelar dan jadwal mingguan per kamera.
+- **[Penyimpanan dan Playback](#penyimpanan-dan-playback)** dengan beberapa disk, pemangkasan kapasitas otomatis, masa simpan, putar berurutan, dan unduhan asli.
 - **[Deteksi AI](#deteksi-ai)** mendukung unggah model ONNX dan pemilihan objek serta jadwal per kamera.
 - **Home Assistant** menampilkan siaran kamera dan [galeri riwayat deteksi](#tambah-galeri-deteksi) di dashboard. Keduanya memakai satu kunci integrasi.
+- **[Akun, notifikasi, dan cadangan](#akun-notifikasi-dan-cadangan)** mencakup hak akses per grup, Telegram, serta ekspor dan pemulihan konfigurasi.
 
 ![Dashboard MAXsi NVR dengan filter status kamera, ringkasan deteksi AI, dan daftar kamera empat kolom](docs/screenshots/dashboard.png)
 
@@ -38,9 +39,13 @@ Siapkan Docker dengan Compose, ruang penyimpanan, dan akses jaringan dari komput
 
 Di **Cameras**, klik **Add camera**. Masukkan nama, alamat **RTSP Record**, dan alamat **RTSP Live**. Biasanya stream utama dipakai untuk rekaman dan substream untuk pratinjau. Pilih grup, disk, folder induk, dan masa simpan sesuai kebutuhan. MAXsi NVR membuat subfolder berdasarkan nama kamera di lokasi yang dipilih.
 
-Kamera baru dimulai dengan **Live OFF** dan **Record OFF**. Nyalakan fungsi yang ingin digunakan. Kolom **Urutan** mengatur posisi kamera di daftar dan tampilan Live. Buka **Share** pada kamera untuk menyalin alamat **RTSP**, **WebRTC**, **MSE**, **HLS**, atau YAML kartu Home Assistant.
+## Kamera, Live, dan perekaman
 
-Gunakan **Jadwal perekaman** saat menambah atau mengedit kamera untuk memilih hari dan jam rekam. Saat **Record ON**, kamera merekam dalam interval yang dipilih menurut zona waktu NVR. Jam selesai yang lebih awal berarti hari berikutnya. Gunakan `00:00–00:00` untuk satu hari penuh.
+- **Daftar kamera**. Tambah, edit, atau hapus kamera, lalu atur grup dan urutannya. Klik kartu ringkasan untuk memfilter kamera yang merekam, Live ON, deteksi aktif, atau offline. Gunakan **View** di samping **Edit** untuk pratinjau kamera. Menghapus kamera dari daftar menghentikan siaran dan perekamannya. File rekaman yang sudah ada tetap tersimpan.
+- **Live**. Setiap grup punya halaman berisi maksimal enam kamera. Pilih kamera kecil untuk menampilkannya sebagai kamera utama. Gunakan layar penuh untuk satu kamera atau seluruh grid. Pemutar menggunakan WebRTC atau MSE sesuai kompatibilitas dan dapat menampilkan pratinjau JPEG jika pemutaran video gagal.
+- **Relay**. MAXsi NVR berbagi koneksi ke sumber RTSP yang sama untuk beberapa penonton. Di **Bagikan**, pilih sumber **Live** atau **Rekam** untuk mendapatkan tautan RTSP, WebRTC, MSE, HLS, atau YAML kartu Home Assistant. Tautan web bertanda tangan dapat diganti melalui **Ganti kunci web**.
+- **Perekaman**. Kamera baru dimulai dengan **Live OFF** dan **Rekam OFF**. Aktifkan keduanya secara terpisah. Video dan audio dari stream Record disalin ke MKV tanpa enkode ulang. Atur **Jadwal perekaman** menurut hari dan zona waktu NVR. Jam selesai yang lebih awal berarti hari berikutnya. Gunakan `00:00–00:00` untuk satu hari penuh.
+- **Sambung ulang**. Rekam ON mencoba ulang secara bertahap setelah stream putus. Live memiliki jeda percobaan sendiri dan menghentikan percobaan otomatis setelah beberapa kegagalan. Gunakan **Coba lagi** untuk mencoba kembali dari pemutar.
 
 ## Penyimpanan dan playback
 
@@ -62,11 +67,22 @@ services:
 
 Tambahkan nama disk yang sama ke daftar `storage` di `cameras.json`, misalnya `"storage": [{"name": "arsip"}]`. Jalankan `docker compose -f compose.yaml -f compose.storage.yaml up -d`, lalu pilih **arsip** di pengaturan kamera.
 
-Di **Storage**, tetapkan persentase mulai memangkas dan target akhirnya untuk setiap disk. Sebagai contoh, setelan 85% → 80% menghapus rekaman terlama saat disk mencapai 85% hingga pemakaian turun ke 80%. Perekaman terus berjalan selama pemangkasan. Setelan masa simpan tanggal berlaku per kamera, sedangkan batas kapasitas dapat memangkas rekaman lebih awal.
+### Jaga kapasitas setiap disk
 
-Untuk memasukkan rekaman MKV legacy dari folder kamera yang terdaftar, tambahkan `"prune_legacy_files": true` pada disk terkait di `cameras.json`, lalu mulai ulang MAXsi NVR. Rekaman legacy ikut dipangkas berdasarkan batas kapasitas disk.
+1. Buka **Penyimpanan**, lalu klik **Atur** pada disk yang ingin dikelola.
+2. Masukkan dua angka. Contohnya, mulai memangkas pada **85%** dan berhenti pada **80%**, lalu simpan.
+3. Saat pemakaian disk mencapai batas atas, MAXsi NVR menghapus rekaman yang memenuhi syarat dari yang terlama hingga pemakaian mencapai target bawah atau file yang bisa dihapus habis. Perekaman tetap berjalan selama pemangkasan dan file yang sedang ditulis dilewati.
 
-Di **Playback**, pilih disk dan kamera, lalu buka file yang diinginkan. Pemutaran menggunakan kemampuan browser terhadap format dan codec rekaman. Unduh file asli jika browser tidak dapat memutarnya.
+- **Batas kapasitas** mengikuti pemakaian seluruh sistem file disk, termasuk ruang yang dipakai aplikasi lain. Pembersihan menghapus rekaman yang dikenali dalam folder kamera terdaftar. Jika ruang didominasi file lain, target kapasitas mungkin tidak tercapai. Instalasi dengan konfigurasi kosong memulai pemangkasan kapasitas dalam keadaan nonaktif. Setel batas atas ke **0%** jika ingin menonaktifkannya kembali.
+- **Masa simpan** berlaku per kamera. Rekaman MAXsi NVR yang melewati jumlah hari tersebut dibersihkan otomatis. Pilihan **Tanpa batas umur** tetap tunduk pada batas kapasitas disk.
+- **Rekaman lama** bisa ikut dipangkas berdasarkan kapasitas jika memenuhi pola nama rekaman legacy dan berada di folder kamera terdaftar. Tambahkan `"prune_legacy_files": true` pada disk terkait di `cameras.json`, lalu mulai ulang MAXsi NVR.
+- **Snapshot AI** memiliki lokasi penyimpanan dan masa simpan sendiri. Snapshot yang kedaluwarsa dibersihkan berdasarkan masa simpannya.
+
+### Putar dan unduh rekaman
+
+Di **Playback**, telusuri disk, folder, dan file atau gunakan pemilih kamera dan filter tanggal. Pemutar membuka video di modal. **Sebelumnya** dan **Berikutnya** menavigasi rekaman berdasarkan waktu. Saat video selesai, pemutaran lanjut ke rekaman yang lebih baru dalam folder dan filter tanggal yang sama.
+
+Pemutaran video dan audio mengikuti dukungan codec browser. **Download** menyediakan file asli untuk dibuka di pemutar lain.
 
 ## Kartu dashboard Home Assistant
 
@@ -178,13 +194,18 @@ Pilih satu atau beberapa kelas berikut untuk masing-masing kamera. Model harus m
 
 ### Runtime dan notifikasi
 
-Profil Docker bawaan menjalankan deteksi di CPU. Untuk perangkat yang sesuai, gunakan `compose.ai-intel.yaml` untuk Intel OpenVINO atau `compose.ai-nvidia.yaml` untuk NVIDIA CUDA. Pilih backend di **Model dan runtime**. Backend **Auto** memakai akselerasi yang tersedia pada instalasi dan bisa memakai CPU jika akselerasi tidak tersedia. Pengiriman peristiwa melalui **MQTT** bersifat opsional.
+Profil Docker bawaan menjalankan deteksi di CPU. Untuk perangkat yang sesuai, gunakan `compose.ai-intel.yaml` untuk Intel OpenVINO atau `compose.ai-nvidia.yaml` untuk NVIDIA CUDA. Pilih backend di **Model dan runtime**. Backend **Auto** memakai akselerasi yang tersedia pada instalasi dan bisa memakai CPU jika akselerasi tidak tersedia.
 
-## Fitur opsional
+Deteksi memeriksa gerakan sebelum menjalankan model. Snapshot hasil deteksi ditandai dengan kotak objek dan dapat difilter berdasarkan kamera, objek, serta tanggal di **Riwayat deteksi**. Simpan snapshot di lokasi rekaman kamera atau pilih disk dan folder sendiri.
 
-- **Akses pengguna**. Buat akun di **Users** dan beri akses ke grup kamera yang dipilih. Akun grup dapat melihat Live, Playback, dan riwayat deteksi yang diizinkan. Pengaturan sistem tersedia bagi superadmin.
-- **Notifikasi Telegram**. Buka **Settings → Telegram notifications**, masukkan token bot dan Chat ID, lalu kirim pesan uji. Pilih notifikasi saat kamera offline, saat AI mendeteksi objek, atau keduanya.
-- **Cadangan konfigurasi**. Gunakan **Backup & Restore** untuk menyimpan konfigurasi dan akun. Simpan file backup secara privat karena dapat memuat kredensial kamera dan kunci berbagi. Rekaman video tersimpan terpisah.
+Aktifkan **Kirim deteksi ke MQTT** jika ingin meneruskan peristiwa ke broker. Topiknya berbentuk `<awalan>/<camera_id>/detection`. Jika awalannya `maxsi-nvr`, gunakan `maxsi-nvr/+/detection` untuk berlangganan semua kamera. Payload JSON menyertakan `camera_id`, `class_id`, `object`, `score`, `timestamp`, dan path `snapshot`.
+
+## Akun, notifikasi, dan cadangan
+
+- **Akses pengguna**. Buat akun di **Pengguna** dan beri akses ke grup yang dipilih. Akun grup dapat melihat Live, Playback, serta riwayat deteksi kamera yang diizinkan. Superadmin mengelola kamera, penyimpanan, pengaturan, dan akun.
+- **Bahasa dan login**. Dashboard tersedia dalam Bahasa Indonesia dan Inggris. Ubah bahasa dari halaman login atau **Pengaturan**. Halaman login memiliki opsi simpan dan hapus login tersimpan serta tampilkan kata sandi.
+- **Notifikasi Telegram**. Buka **Pengaturan → Notifikasi Telegram**, masukkan token bot dan Chat ID, simpan, lalu kirim pesan uji. Pilih notifikasi saat kamera offline, saat AI mendeteksi objek, atau keduanya.
+- **Cadangan konfigurasi**. **Backup & Restore** menyimpan kamera, akun, aturan disk, pengaturan AI, dan kunci berbagi dalam satu file konfigurasi. Simpan file ini secara privat karena dapat memuat kredensial. Simpan salinan rekaman, snapshot, dan model ONNX secara terpisah.
 
 ## Pemecahan masalah
 

@@ -4,11 +4,12 @@
 
 MAXsi NVR is a self-hosted network video recorder for IP cameras. It records RTSP streams and provides a browser dashboard for live monitoring, playback, and storage management.
 
-- **Live** displays up to six cameras per page and organizes them by camera group.
-- **Recording** saves video to MKV without re-encoding. Live and Record can be enabled independently.
-- **Playback** lets you browse recordings by disk, camera, and date, and download the original files.
+- **[Cameras and Live](#cameras-live-and-recording)** with status filters, previews, groups, full-screen views, and a built-in RTSP relay.
+- **[Recording](#cameras-live-and-recording)** to MKV without re-encoding, with independent controls and weekly schedules per camera.
+- **[Storage and Playback](#storage-and-playback)** with multiple disks, automatic capacity cleanup, retention, sequential playback, and original downloads.
 - **[AI detection](#ai-detection)** supports ONNX model uploads and per-camera object selection and schedules.
 - **Home Assistant** displays live streams and a [detection history gallery](#add-a-detection-gallery) on the dashboard. Both use the same integration key.
+- **[Accounts, notifications, and backups](#accounts-notifications-and-backups)** include group access, Telegram alerts, and configuration export and restore.
 
 ![MAXsi NVR dashboard with camera status filters, an AI detection summary, and a four-column camera list](docs/screenshots/dashboard.en.png)
 
@@ -38,9 +39,13 @@ You need Docker with Compose, disk space for recordings, and network access from
 
 Open **Cameras → Add camera**. Enter a name, the **RTSP Record** URL, and the **RTSP Live** URL. Use the main stream for recording and the substream for live preview when your camera provides both. Choose a group, disk, parent folder, and retention period as needed. MAXsi NVR creates a subfolder named after the camera in the selected location.
 
-New cameras start with **Live OFF** and **Record OFF**. Enable the functions you want. The **Order** field controls where the camera appears in the camera list and Live view. Open **Share** on a camera to copy its **RTSP**, **WebRTC**, **MSE**, or **HLS** link, or its Home Assistant card YAML.
+## Cameras, Live, and recording
 
-Use **Recording schedule** when adding or editing a camera to select recording days and times. When **Record** is on, the camera records during the selected windows in the NVR time zone. An earlier end time falls on the following day. Use `00:00–00:00` for a full day.
+- **Camera list**. Add, edit, or delete cameras and set their group and display order. Select a summary card to filter for cameras that are recording, have Live on or detection enabled, or are offline. Use **View** next to **Edit** for a preview. Deleting a camera stops its stream and recording. Existing recordings remain on disk.
+- **Live**. Each group has pages of up to six cameras. Select a smaller tile to make it the main view. Open one camera or the whole grid in full screen. The player uses WebRTC or MSE based on compatibility and can fall back to a JPEG preview if video playback fails.
+- **Relay**. MAXsi NVR shares a connection to the same RTSP source across viewers. Under **Share**, select **Live** or **Record** to get an RTSP, WebRTC, MSE, or HLS link or copy Home Assistant card YAML. Rotate signed web links with **Rotate web key**.
+- **Recording**. New cameras start with **Live OFF** and **Record OFF**. Enable them independently. Video and audio from the Record stream are copied into MKV without re-encoding. Use **Recording schedule** to choose days and times in the NVR time zone. An earlier end time falls on the following day. Use `00:00–00:00` for a full day.
+- **Reconnect**. Recording retries with increasing delays after the stream drops. Live has its own retry schedule and stops retrying automatically after several failures. Use **Try again** to retry from the player.
 
 ## Storage and playback
 
@@ -62,11 +67,22 @@ services:
 
 Add the same disk name to the `storage` list in `cameras.json`, for example `"storage": [{"name": "archive"}]`. Run `docker compose -f compose.yaml -f compose.storage.yaml up -d`, then select **archive** in the camera settings.
 
-Under **Storage**, set the usage threshold that triggers cleanup and the target usage for each disk. For example, 85% → 80% removes the oldest eligible recordings when the disk reaches 85% until usage falls to 80%. Recording continues during cleanup. Age-based retention is set per camera, and disk limits can remove older recordings sooner.
+### Keep each disk within its capacity targets
 
-To include legacy MKV recordings in registered camera folders, add `"prune_legacy_files": true` to the corresponding disk in `cameras.json`, then restart MAXsi NVR. These recordings become eligible for capacity-based cleanup.
+1. Open **Storage** and select **Configure** for the disk you want to manage.
+2. Set two values. For example, start cleanup at **85%** and stop at **80%**, then save.
+3. When usage reaches the upper threshold, MAXsi NVR deletes eligible recordings oldest first until usage falls to the target or there are no eligible files left. Recording continues during cleanup, and files currently being written are skipped.
 
-In **Playback**, select a disk and camera, then open a recording. Playback depends on the browser's support for the recording format and codecs. If the browser cannot play a recording, download the original file.
+- **Capacity thresholds** measure usage across the disk's entire filesystem, including space used by other applications. Cleanup deletes recognized recordings in registered camera folders. If other files take up most of the space, cleanup may fall short of the target. A fresh installation with the empty configuration starts with capacity cleanup disabled. Set the upper threshold to **0%** to turn it off again.
+- **Retention** is set per camera. MAXsi NVR automatically removes its recordings after the configured number of days. **Unlimited** age-based retention still follows the disk's capacity policy.
+- **Legacy recordings** can be included in capacity cleanup if their filenames match a supported legacy pattern and they are in registered camera folders. Add `"prune_legacy_files": true` to the corresponding disk in `cameras.json`, then restart MAXsi NVR.
+- **AI snapshots** have their own storage location and retention period. Expired snapshots are removed according to that retention setting.
+
+### Play and download recordings
+
+In **Playback**, browse disks, folders, and files or use the camera picker and date filter. Open a recording in the player dialog. **Previous** and **Next** navigate recordings by time. When a video ends, the player continues with the next newer recording in the same folder and date filter.
+
+Video and audio playback depend on the browser's codec support. **Download** provides the original file for opening in another player.
 
 ## Home Assistant dashboard cards
 
@@ -178,13 +194,18 @@ Select one or more of the following classes for each camera. The model must use 
 
 ### Runtime and notifications
 
-The default Docker profile runs detection on the CPU. For compatible hardware, use `compose.ai-intel.yaml` for Intel OpenVINO or `compose.ai-nvidia.yaml` for NVIDIA CUDA. Choose the backend under **Model and runtime**. **Auto** uses acceleration available in the installation and can fall back to the CPU. Publishing detection events over **MQTT** is optional.
+The default Docker profile runs detection on the CPU. For compatible hardware, use `compose.ai-intel.yaml` for Intel OpenVINO or `compose.ai-nvidia.yaml` for NVIDIA CUDA. Choose the backend under **Model and runtime**. **Auto** uses acceleration available in the installation and can fall back to the CPU.
 
-## Optional features
+Detection checks for motion before running the model. Detected objects are marked with a box on the snapshot. Browse **Detection history** and filter by camera, object, or date. Save snapshots alongside camera recordings or choose a separate disk and folder.
 
-- **User access**. Create accounts under **Users** and grant access to selected camera groups. Group accounts can see permitted live streams, recordings, and detection history. Superadmins can manage system settings.
-- **Telegram notifications**. Under **Settings → Telegram notifications**, enter a bot token and chat ID, then send a test message. Choose camera offline alerts, AI detection notifications, or both.
-- **Configuration backups**. Use **Backup & Restore** to save settings and accounts. Keep backups private because they may contain camera credentials and sharing keys. Video recordings are stored separately.
+Enable **Send detections to MQTT** to publish events to your broker. The topic format is `<prefix>/<camera_id>/detection`. With the prefix `maxsi-nvr`, subscribe to `maxsi-nvr/+/detection` for all cameras. The JSON payload includes `camera_id`, `class_id`, `object`, `score`, `timestamp`, and the `snapshot` path.
+
+## Accounts, notifications, and backups
+
+- **User access**. Create accounts under **Users** and grant access to selected groups. Group accounts can see permitted live streams, recordings, and detection history. Superadmins manage cameras, storage, settings, and accounts.
+- **Language and sign-in**. The dashboard is available in English and Indonesian. Change the language on the sign-in page or under **Settings**. The sign-in page can remember or clear a saved login and show the password on request.
+- **Telegram notifications**. Under **Settings → Telegram notifications**, enter a bot token and chat ID, save, and send a test message. Choose camera offline alerts, AI detection notifications, or both.
+- **Configuration backups**. **Backup & Restore** saves cameras, accounts, disk policies, AI settings, and sharing keys in a configuration file. Keep this file private because it can contain credentials. Back up recordings, snapshots, and the ONNX model separately.
 
 ## Troubleshooting
 
