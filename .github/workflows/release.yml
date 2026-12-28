@@ -1,0 +1,125 @@
+name: Release MAXsi NVR
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release.yml
+      - custom_components/maxsi_nvr/manifest.json
+  workflow_dispatch:
+
+concurrency:
+  group: maxsi-nvr-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@7a3fe6cf4cb3a834922a1244abfce67bcef6a0c5 # v6.2.0
+        with:
+          go-version-file: go.mod
+      - name: Resolve release version
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          version = json.loads(Path("custom_components/maxsi_nvr/manifest.json").read_text())["version"]
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+              raise SystemExit("Expected a release version such as 0.2.12")
+          print(version)
+          PY
+          )
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          existing=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}")
+          if [ -n "$existing" ]; then
+            tag_commit=$(printf '%s\n' "$existing" | tail -n 1 | cut -f 1)
+            if [ "$tag_commit" != "$GITHUB_SHA" ]; then
+              if gh release view "$tag" >/dev/null 2>&1; then
+                echo "tag=" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "Existing tag $tag points to another commit" >&2
+              exit 1
+            fi
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test
+        if: steps.version.outputs.tag != '' && steps.version.outputs.published != 'true'
+        run: go test ./...
+      - name: Create release archives
+        if: steps.version.outputs.tag != '' && steps.version.outputs.published != 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          mkdir -p dist
+          go run . export "dist/maxsi-nvr-$TAG.zip"
+          git archive --format=zip -o dist/maxsi-nvr-ha-integration.zip HEAD custom_components/maxsi_nvr
+          (cd dist && sha256sum ./*.zip > SHA256SUMS)
+      - name: Publish release
+        if: steps.version.outputs.tag != '' && steps.version.outputs.published != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          awk -v heading="## ${TAG#v}" '
+            $0 == heading { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > dist/release-notes.md
+          if grep -q '[^[:space:]]' dist/release-notes.md; then
+            gh release create "$TAG" dist/*.zip dist/SHA256SUMS \
+              --target "$GITHUB_SHA" --title "MAXsi NVR $TAG" --notes-file dist/release-notes.md
+          else
+            gh release create "$TAG" dist/*.zip dist/SHA256SUMS \
+              --target "$GITHUB_SHA" --title "MAXsi NVR $TAG" --generate-notes
+          fi
+
+  container:
+    needs: release
+    if: needs.release.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Publish CPU image for Linux amd64
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$image:$TAG" >/dev/null 2>&1; then
+            echo "$image:$TAG already exists"
+            exit 0
+          fi
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$TAG" \
+            --tag "$image:$TAG" --tag "$image:latest" .
+          docker push "$image:$TAG"
+          docker push "$image:latest"

@@ -19,6 +19,8 @@ MAXsi NVR merekam kamera IP melalui RTSP dan menyediakan dashboard untuk memanta
 
 Siapkan Docker dengan Compose, ruang penyimpanan, dan akses jaringan dari komputer perekam ke kamera. Gunakan Docker Engine di Linux atau Docker Desktop dalam mode Linux containers di Windows dan macOS.
 
+Unduh versi bernomor, ZIP integrasi Home Assistant, dan checksum di [GitHub Releases](https://github.com/herijaya/maxsi-nvr/releases).
+
 1. [Unduh source ZIP](https://github.com/herijaya/maxsi-nvr/archive/refs/heads/main.zip) dan ekstrak, atau clone repositori.
 
    ```sh
