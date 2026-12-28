@@ -7,6 +7,7 @@ MAXsi NVR is a self-hosted network video recorder for IP cameras. It records RTS
 - **Live** displays up to six cameras per page and organizes them by camera group.
 - **Recording** saves video to MKV without re-encoding. Live and Record can be enabled independently.
 - **Playback** lets you browse recordings by disk, camera, and date, and download the original files.
+- **[AI detection](#ai-detection)** supports ONNX model uploads and per-camera object selection and schedules.
 - **Home Assistant** displays live streams and a [detection history gallery](#add-a-detection-gallery) on the dashboard. Both use the same integration key.
 
 ![MAXsi NVR dashboard with camera status filters, an AI detection summary, and a four-column camera list](docs/screenshots/dashboard.en.png)
@@ -151,10 +152,37 @@ For a YAML-managed dashboard, add this entry to the `views` list.
     - type: custom:maxsi-nvr-detections
 ```
 
+## AI detection
+
+### Upload a model and enable detection
+
+1. Sign in as a superadmin and open **AI Detection → Model and runtime**. To replace a model while detection is active, turn off the **AI Detection System** switch first.
+2. Choose an `.onnx` file up to **64 MiB** and select **Upload model**. Use a **COCO-trained YOLOv8 or YOLO11 detection model**, such as **YOLOv8n** or **YOLO11n**. Export the model with raw detection output and embedded NMS disabled (`nms=False`). MAXsi NVR validates the model before saving it.
+3. Under **Per-camera detection**, choose a camera, select **Configure detection**, and enable detection. Select at least one object, a snapshot storage location, and a retention period. Enable the weekly schedule to restrict detection to specific days and times.
+4. Save the camera settings and make sure **AI Detection System** is on. Open **Detection history** to see saved snapshots.
+
+### Supported objects
+
+Select one or more of the following classes for each camera. The model must use the standard 80-class COCO layout. MAXsi NVR exposes these eight classes in detection settings and history.
+
+| Object | COCO class ID (`class_id`) |
+| --- | ---: |
+| Person | 0 |
+| Bicycle | 1 |
+| Car | 2 |
+| Motorcycle | 3 |
+| Bus | 5 |
+| Truck | 7 |
+| Cat | 15 |
+| Dog | 16 |
+
+### Runtime and notifications
+
+The default Docker profile runs detection on the CPU. For compatible hardware, use `compose.ai-intel.yaml` for Intel OpenVINO or `compose.ai-nvidia.yaml` for NVIDIA CUDA. Choose the backend under **Model and runtime**. **Auto** uses acceleration available in the installation and can fall back to the CPU. Publishing detection events over **MQTT** is optional.
+
 ## Optional features
 
 - **User access**. Create accounts under **Users** and grant access to selected camera groups. Group accounts can see permitted live streams, recordings, and detection history. Superadmins can manage system settings.
-- **AI detection**. Under **AI Detection**, upload a COCO object detection model in ONNX format, such as YOLOv8n. Enable detection on the desired cameras and configure objects, schedules, snapshot locations, and retention. The default profile runs on the CPU. Intel and NVIDIA profiles are available through `compose.ai-intel.yaml` and `compose.ai-nvidia.yaml` with the appropriate drivers. MQTT can publish detection events.
 - **Telegram notifications**. Under **Settings → Telegram notifications**, enter a bot token and chat ID, then send a test message. Choose camera offline alerts, AI detection notifications, or both.
 - **Configuration backups**. Use **Backup & Restore** to save settings and accounts. Keep backups private because they may contain camera credentials and sharing keys. Video recordings are stored separately.
 

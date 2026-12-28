@@ -7,6 +7,7 @@ MAXsi NVR merekam kamera IP melalui RTSP dan menyediakan dashboard untuk memanta
 - **Live** menampilkan hingga enam kamera per halaman dan mengelompokkannya berdasarkan grup.
 - **Perekaman** menyimpan video ke MKV tanpa enkode ulang. Sakelar Live dan Rekam dapat diatur terpisah.
 - **Playback** menelusuri rekaman berdasarkan disk, kamera, dan tanggal, serta menyediakan unduhan file asli.
+- **[Deteksi AI](#deteksi-ai)** mendukung unggah model ONNX dan pemilihan objek serta jadwal per kamera.
 - **Home Assistant** menampilkan siaran kamera dan [galeri riwayat deteksi](#tambah-galeri-deteksi) di dashboard. Keduanya memakai satu kunci integrasi.
 
 ![Dashboard MAXsi NVR dengan filter status kamera, ringkasan deteksi AI, dan daftar kamera empat kolom](docs/screenshots/dashboard.png)
@@ -151,10 +152,37 @@ Jika dashboard dikelola dengan YAML, tambahkan entri ini ke daftar `views`.
     - type: custom:maxsi-nvr-detections
 ```
 
+## Deteksi AI
+
+### Unggah model dan aktifkan deteksi
+
+1. Masuk sebagai superadmin. Buka **Deteksi AI → Model dan runtime**. Untuk mengganti model saat deteksi aktif, matikan dulu sakelar **Sistem Deteksi AI**.
+2. Pilih file `.onnx` berukuran maksimal **64 MiB**, lalu klik **Unggah model**. Gunakan model deteksi **YOLOv8 atau YOLO11 yang dilatih pada COCO**, misalnya **YOLOv8n** atau **YOLO11n**. Ekspor model dengan keluaran deteksi mentah dan tanpa NMS bawaan (`nms=False`). MAXsi NVR memvalidasi model sebelum menyimpannya.
+3. Di **Deteksi per kamera**, pilih kamera, klik **Atur deteksi**, dan centang **Aktifkan deteksi**. Pilih minimal satu objek, lokasi penyimpanan snapshot, dan masa simpan. Aktifkan jadwal mingguan jika deteksi hanya perlu berjalan pada hari dan jam tertentu.
+4. Simpan pengaturan kamera dan pastikan **Sistem Deteksi AI** menyala. Buka **Riwayat deteksi** untuk melihat snapshot yang telah tersimpan.
+
+### Objek yang didukung
+
+Pilih satu atau beberapa kelas berikut untuk masing-masing kamera. Model harus memakai susunan 80 kelas COCO. MAXsi NVR menyediakan delapan kelas berikut untuk pengaturan dan riwayat deteksi.
+
+| Objek | ID kelas COCO (`class_id`) |
+| --- | ---: |
+| Manusia | 0 |
+| Sepeda | 1 |
+| Mobil | 2 |
+| Motor | 3 |
+| Bus | 5 |
+| Truk | 7 |
+| Kucing | 15 |
+| Anjing | 16 |
+
+### Runtime dan notifikasi
+
+Profil Docker bawaan menjalankan deteksi di CPU. Untuk perangkat yang sesuai, gunakan `compose.ai-intel.yaml` untuk Intel OpenVINO atau `compose.ai-nvidia.yaml` untuk NVIDIA CUDA. Pilih backend di **Model dan runtime**. Backend **Auto** memakai akselerasi yang tersedia pada instalasi dan bisa memakai CPU jika akselerasi tidak tersedia. Pengiriman peristiwa melalui **MQTT** bersifat opsional.
+
 ## Fitur opsional
 
 - **Akses pengguna**. Buat akun di **Users** dan beri akses ke grup kamera yang dipilih. Akun grup dapat melihat Live, Playback, dan riwayat deteksi yang diizinkan. Pengaturan sistem tersedia bagi superadmin.
-- **Deteksi AI**. Di **AI Detection**, unggah model ONNX deteksi COCO seperti YOLOv8n. Aktifkan kamera yang diinginkan dan tentukan objek, jadwal, lokasi snapshot, serta masa simpan. Profil bawaan berjalan di CPU. Profil Intel dan NVIDIA tersedia melalui `compose.ai-intel.yaml` dan `compose.ai-nvidia.yaml` dengan driver yang sesuai. MQTT opsional untuk meneruskan peristiwa deteksi.
 - **Notifikasi Telegram**. Buka **Settings → Telegram notifications**, masukkan token bot dan Chat ID, lalu kirim pesan uji. Pilih notifikasi saat kamera offline, saat AI mendeteksi objek, atau keduanya.
 - **Cadangan konfigurasi**. Gunakan **Backup & Restore** untuk menyimpan konfigurasi dan akun. Simpan file backup secara privat karena dapat memuat kredensial kamera dan kunci berbagi. Rekaman video tersimpan terpisah.
 
