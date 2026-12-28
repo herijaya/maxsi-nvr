@@ -244,7 +244,7 @@ func (r *recorder) tick(ctx context.Context, now time.Time) {
 			}
 			continue
 		}
-		if c.process == nil && !now.Before(c.retry) && ctx.Err() == nil {
+		if c.cancel == nil && !now.Before(c.retry) && ctx.Err() == nil {
 			r.start(ctx, c)
 		}
 	}
@@ -298,41 +298,63 @@ func (r *recorder) start(ctx context.Context, c *camera) {
 	}
 	suffix := randomToken(4)
 	child, cancel := context.WithCancel(ctx)
+	c.cancel, c.lastError = cancel, ""
+	route := c.ID + "-record"
 	address := c.URL
 	if r.relay != nil {
-		address = r.relay.localAddress(c.ID + "-record")
+		address = r.relay.localAddress(route)
 	}
-	cmd := ffmpeg(child, "-i", address, "-map", "0:v:0", "-map", "0:a?", "-c", "copy",
-		"-f", "segment", "-segment_time", fmt.Sprint(r.cfg.SegmentSeconds), "-reset_timestamps", "1",
-		"-strftime", "1", filepath.Join(c.output, "cctv-%Y-%m-%d_%H-%M-%S-"+suffix+".mkv"))
-	cmd.Env = append(os.Environ(), "TZ="+r.cfg.Timezone)
-	if err := cmd.Start(); err != nil {
-		cancel()
-		fail("FFmpeg gagal dijalankan", 0)
-		return
-	}
-	started := time.Now()
-	c.process, c.cancel, c.suffix, c.lastError = cmd, cancel, suffix, ""
-	log.Printf("%s: perekaman dimulai", c.ID)
+	destination := filepath.Join(c.output, "cctv-%Y-%m-%d_%H-%M-%S-"+suffix+".mkv")
 	r.wg.Add(1)
 	go func() {
 		defer r.wg.Done()
-		err := cmd.Wait()
-		ended := time.Now()
-		r.mu.Lock()
-		defer r.mu.Unlock()
-		requested := child.Err() != nil
-		cancel()
-		c.process, c.cancel = nil, nil
-		if !requested && c.enabled {
-			c.recordFailed = true
-			message := "FFmpeg berhenti, mencoba kembali"
-			if err != nil {
-				message = "FFmpeg terputus, mencoba kembali"
+		var failure string
+		var started time.Time
+		defer func() {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			requested := child.Err() != nil
+			cancel()
+			c.process, c.cancel = nil, nil
+			if !requested && c.enabled {
+				c.recordFailed = true
+				var runtime time.Duration
+				if !started.IsZero() {
+					runtime = time.Since(started)
+				}
+				fail(failure, runtime)
+			} else if !started.IsZero() {
+				log.Printf("%s: perekaman berhenti", c.ID)
 			}
-			fail(message, ended.Sub(started))
-		} else {
-			log.Printf("%s: perekaman berhenti", c.ID)
+		}()
+
+		args := []string{"-i", address, "-map", "0:v:0", "-map", "0:a?", "-c", "copy"}
+		if r.relay != nil {
+			probe, stopProbe := context.WithTimeout(child, 9*time.Second)
+			tags, err := r.relay.recordingAudioTags(probe, route)
+			stopProbe()
+			if err != nil {
+				failure = "Relay rekaman belum siap, mencoba kembali"
+				return
+			}
+			args = append(args, tags...)
+		}
+		cmd := ffmpeg(child, append(args, "-f", "segment", "-segment_format", "matroska",
+			"-segment_time", fmt.Sprint(r.cfg.SegmentSeconds), "-reset_timestamps", "1",
+			"-strftime", "1", destination)...)
+		cmd.Env = append(os.Environ(), "TZ="+r.cfg.Timezone)
+		if err := cmd.Start(); err != nil {
+			failure = "FFmpeg gagal dijalankan"
+			return
+		}
+		started = time.Now()
+		r.mu.Lock()
+		c.process, c.suffix = cmd, suffix
+		r.mu.Unlock()
+		log.Printf("%s: perekaman dimulai", c.ID)
+		failure = "FFmpeg berhenti, mencoba kembali"
+		if err := cmd.Wait(); err != nil {
+			failure = "FFmpeg terputus, mencoba kembali"
 		}
 	}()
 }

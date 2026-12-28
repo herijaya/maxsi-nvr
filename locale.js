@@ -107,6 +107,8 @@ const tr = (() => {
     "Menghubungkan": "Connecting",
     "Menghubungkan…": "Connecting…",
     "Ringkasan kamera": "Camera overview",
+    "Deteksi": "Detections",
+    "Tidak ada kamera yang cocok dengan filter.": "No cameras match the filter.",
     "Total kamera": "Total cameras",
     "Sedang merekam": "Recording now",
     "Daftar kamera": "Camera list",

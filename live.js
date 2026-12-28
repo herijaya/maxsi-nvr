@@ -91,6 +91,10 @@
     startPlayback(playerPreview);
   }
 
+  document.addEventListener('live-preview-request', ({detail: camera}) => {
+    startPlayer({id: camera.id, label: camera.label, enabled: camera.live_enabled});
+  });
+
   previewFullscreen.onclick = async () => {
     if (playerDialog.classList.toggle('live-player-expanded')) {
       if (!playerImage.hidden) {
@@ -170,9 +174,9 @@
   }
 
   function isWatching(tile) {
-    if (document.hidden || pageParked || live.hidden) return false;
+    if (document.hidden || pageParked) return false;
     return tile.focused ? playerPreview === tile && playerDialog.open :
-      tile.enabled && tile.visible && !playerDialog.open;
+      !live.hidden && tile.enabled && tile.visible && !playerDialog.open;
   }
 
   function pausePlayback(tile, retry) {
@@ -522,8 +526,8 @@
   }
 
   document.addEventListener('dashboard-panel-changed', () => {
+    if (playerDialog.open) playerDialog.close();
     if (live.hidden) {
-      if (playerDialog.open) playerDialog.close();
       exitGridFullscreen();
       clearTiles();
     } else {
@@ -541,10 +545,10 @@
     renderPage();
   };
   document.addEventListener('cameras-loaded', () => {
-    if (live.hidden) return;
     if (playerDialog.open && !cameraList.some(camera => camera.id === playerCamera && camera.live_enabled)) {
       playerDialog.close();
     }
+    if (live.hidden) return;
     if (layoutKey(cameraList) !== renderedCameras) {
       renderGroups();
     } else {

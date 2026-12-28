@@ -14,6 +14,8 @@
   const dialog = document.querySelector('#playback-dialog');
   const title = document.querySelector('#playback-title');
   const video = document.querySelector('#playback-video');
+  const videoPrev = document.querySelector('#playback-video-prev');
+  const videoNext = document.querySelector('#playback-video-next');
   const videoStatus = document.querySelector('#playback-video-status');
   const download = document.querySelector('#playback-download');
   const date = new Intl.DateTimeFormat(uiLanguage, {dateStyle: 'short', timeStyle: 'short'});
@@ -23,6 +25,7 @@
   let page = 1;
   let request;
   let cameras = [];
+  let playback;
 
   async function fetchPlayback(url, signal) {
     const response = await fetch(url, {signal});
@@ -30,6 +33,12 @@
     const data = await response.json();
     if (!response.ok) throw new Error(tr(data.error));
     return data;
+  }
+
+  function fetchFolder(location, index, signal) {
+    const params = new URLSearchParams({disk: location.disk, folder: location.folder, page: index});
+    if (location.day) params.set('date', location.day);
+    return fetchPlayback('/api/playback/folder?' + params, signal);
   }
 
   function startRequest() {
@@ -87,17 +96,20 @@
     clearDate.hidden = !datePicker.value;
     renderPath();
     try {
-      const params = new URLSearchParams({disk, folder, page: index});
-      if (datePicker.value) params.set('date', datePicker.value);
-      const data = await fetchPlayback('/api/playback/folder?' + params, signal);
+      const location = {disk, folder, day: datePicker.value};
+      const data = await fetchFolder(location, index, signal);
       if (signal.aborted) return;
       const folders = data.folders.map(child => row(child, 'folder', () => {
         openFolder(folder ? folder + '/' + child : child, 1);
       }));
-      const files = data.files.map(file => {
+      const files = data.files.map((file, index) => {
         const size = file.size >= 2 ** 30 ? number.format(file.size / 2 ** 30) + ' GiB' :
           number.format(file.size / 2 ** 20) + ' MiB';
-        return row(file.name, 'recording', () => play(file.name), date.format(new Date(file.modified_at)) + ' · ' + size);
+        return row(file.name, 'recording', () => {
+          playback = {...location, data, index, controller: new AbortController()};
+          dialog.showModal();
+          play();
+        }, date.format(new Date(file.modified_at)) + ' · ' + size);
       });
       items.replaceChildren(...folders, ...files);
       status.textContent = folders.length || files.length ? '' :
@@ -152,7 +164,16 @@
     }
   }
 
-  function play(file) {
+  function updateVideoSteps() {
+    const {data, index, busy} = playback;
+    // The file list is newest first, so Next plays toward the present.
+    videoPrev.disabled = busy || (index === data.files.length - 1 && data.page >= data.pages);
+    videoNext.disabled = busy || (index === 0 && data.page <= 1);
+  }
+
+  function play() {
+    const {disk, folder, data, index} = playback;
+    const file = data.files[index].name;
     const params = new URLSearchParams({disk, folder, file});
     const url = '/api/playback/file?' + params;
     title.textContent = file;
@@ -160,16 +181,61 @@
     download.href = url + '&download=1';
     download.download = file;
     video.src = url;
-    dialog.showModal();
+    updateVideoSteps();
     video.play().catch(() => {});
   }
 
+  async function stepVideo(offset) {
+    const current = playback;
+    if (!dialog.open || !current || current.busy || (offset < 0 ? videoNext.disabled : videoPrev.disabled)) return;
+    const index = current.index + offset;
+    const {data} = current;
+    if (index >= 0 && index < data.files.length) {
+      current.index = index;
+      play();
+      return;
+    }
+
+    current.busy = true;
+    updateVideoSteps();
+    const {signal} = current.controller;
+    try {
+      const seen = new Set(data.files.map(file => file.name));
+      for (let page = data.page + offset; page >= 1 && page <= data.pages; page += offset) {
+        const adjacent = await fetchFolder(current, page, signal);
+        if (signal.aborted || !dialog.open) return;
+        if (adjacent.page !== page) break;
+        const unseen = file => !seen.has(file.name);
+        const target = offset > 0 ? adjacent.files.findIndex(unseen) : adjacent.files.findLastIndex(unseen);
+        if (target === -1) continue;
+        current.data = adjacent;
+        current.index = target;
+        play();
+        return;
+      }
+    } catch (error) {
+      if (signal.aborted) return;
+      videoStatus.textContent = error.message || tr('Folder tidak dapat dimuat.');
+      videoStatus.hidden = false;
+    } finally {
+      if (playback === current) {
+        current.busy = false;
+        updateVideoSteps();
+      }
+    }
+  }
+
+  videoPrev.onclick = () => stepVideo(1);
+  videoNext.onclick = () => stepVideo(-1);
+  video.addEventListener('ended', () => stepVideo(-1));
   video.addEventListener('error', () => {
     if (!dialog.open) return;
     videoStatus.textContent = tr('Browser tidak bisa memutar file ini. Gunakan Download untuk membukanya di pemutar lain.');
     videoStatus.hidden = false;
   });
   dialog.addEventListener('close', () => {
+    playback?.controller.abort();
+    playback = undefined;
     video.pause();
     video.removeAttribute('src');
     video.load();

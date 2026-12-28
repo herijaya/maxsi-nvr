@@ -57,6 +57,9 @@ var watchJS []byte
 //go:embed dashboard.css
 var dashboardCSS []byte
 
+//go:embed custom_components/maxsi_nvr/brand/icon.png
+var favicon []byte
+
 //go:embed fonts/inter-v4.1.woff2
 var interFont []byte
 
@@ -231,6 +234,10 @@ func (a *application) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodGet && r.URL.Path == "/dashboard.css" {
 		sendFile(w, 200, "text/css; charset=utf-8", dashboardCSS)
+		return
+	}
+	if r.Method == http.MethodGet && r.URL.Path == "/favicon.png" {
+		sendFile(w, http.StatusOK, "image/png", favicon)
 		return
 	}
 	if r.Method == http.MethodGet && r.URL.Path == "/fonts/inter-v4.1.woff2" {
@@ -974,7 +981,7 @@ func (a *application) status(w http.ResponseWriter, token string, access userAcc
 			state.Status = "Stream tidak tersedia di go2rtc"
 		case c.scheduled:
 			state.Status = "Di luar jadwal"
-		case c.process != nil && state.Status != "Merekam":
+		case c.cancel != nil && state.Status != "Merekam":
 			state.Status = "Menunggu video"
 		}
 		recording := state.Status == "Merekam"
@@ -1006,10 +1013,8 @@ func (a *application) status(w http.ResponseWriter, token string, access userAcc
 	a.rec.mu.Unlock()
 	if access.Superadmin && a.ai != nil {
 		a.ai.mu.Lock()
-		now := time.Now().In(a.rec.tz)
 		for i := range cameras {
-			ai := a.ai.cameras[cameras[i].ID]
-			cameras[i].DetectionEnabled = !a.ai.settings.Paused && ai.Enabled && ai.Schedule.allows(now)
+			cameras[i].DetectionEnabled = a.ai.cameras[cameras[i].ID].Enabled
 		}
 		a.ai.mu.Unlock()
 	}

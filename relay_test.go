@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -13,6 +14,22 @@ import (
 	"github.com/bluenviron/gortsplib/v4/pkg/format"
 	"github.com/pion/rtp"
 )
+
+func TestMatroskaAudioTagsOnlyTargetsMuLaw(t *testing.T) {
+	desc := &description.Session{Medias: []*description.Media{
+		{Type: description.MediaTypeVideo, Formats: []format.Format{&format.H265{}}},
+		{Type: description.MediaTypeAudio, Formats: []format.Format{&format.G711{MULaw: true}}},
+	}}
+	if got, want := matroskaAudioTags(desc), []string{"-tag:a", "0x0007"}; !slices.Equal(got, want) {
+		t.Fatalf("audio tags = %v, want %v", got, want)
+	}
+	desc.Medias = append(desc.Medias, &description.Media{
+		Type: description.MediaTypeAudio, Formats: []format.Format{&format.MPEG4Audio{}},
+	})
+	if got := matroskaAudioTags(desc); len(got) != 0 {
+		t.Fatalf("AAC must keep its automatic Matroska tag, got %v", got)
+	}
+}
 
 type relayTestCamera struct {
 	stream      *gortsplib.ServerStream

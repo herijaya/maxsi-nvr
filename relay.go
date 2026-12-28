@@ -435,6 +435,59 @@ func (r *streamRelay) prepareHLS(ctx context.Context, route string) (hevc, copyA
 	return codec != nil, copyAudio, nil
 }
 
+func (r *streamRelay) recordingAudioTags(ctx context.Context, route string) ([]string, error) {
+	r.mu.Lock()
+	output, _ := r.output(route)
+	r.mu.Unlock()
+	if output == nil {
+		return nil, errors.New("relay rekaman belum siap")
+	}
+	select {
+	case <-output.source.ready:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+
+	r.mu.RLock()
+	if r.outputs[route] != output || output.source.desc == nil {
+		r.mu.RUnlock()
+		return nil, errors.New("relay rekaman belum siap")
+	}
+	tags := matroskaAudioTags(output.source.desc)
+	hevcReady := output.source.hevcReady
+	r.mu.RUnlock()
+
+	// Some HEVC cameras send the missing VPS only in RTP. Let the relay
+	// finish the SDP before FFmpeg tries to write the first MKV header.
+	if len(tags) > 0 && hevcReady != nil {
+		select {
+		case <-hevcReady:
+		case <-ctx.Done():
+			// FFmpeg may still find the parameter sets in the RTP stream.
+		}
+	}
+	return tags, nil
+}
+
+func matroskaAudioTags(desc *description.Session) []string {
+	hasMuLaw := false
+	for _, media := range desc.Medias {
+		if media.Type != description.MediaTypeAudio || len(media.Formats) == 0 {
+			continue
+		}
+		codec, ok := media.Formats[0].(*format.G711)
+		if !ok || !codec.MULaw {
+			return nil
+		}
+		hasMuLaw = true
+	}
+	if hasMuLaw {
+		// FFmpeg's segment muxer needs the WAVE tag for G.711 mu-law.
+		return []string{"-tag:a", "0x0007"}
+	}
+	return nil
+}
+
 // output is called with the relay lock held.
 func (r *streamRelay) output(path string) (*relayOutput, base.StatusCode) {
 	address, ok := r.routes[path]

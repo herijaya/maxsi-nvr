@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MAXsi NVR</title>
+  <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png">
   <link rel="stylesheet" href="/dashboard.css">
   <script src="/locale.js"></script>
 </head>
@@ -33,12 +34,23 @@
     <span id="connection-status" role="status" data-state="waiting">Menghubungkan</span>
     <p id="notice" role="alert"></p>
     <div id="recordings-panel" hidden>
-      <dl class="overview" aria-label="Ringkasan kamera">
-        <div class="metric"><dt>Total kamera</dt><dd id="metric-cameras">–</dd></div>
-        <div class="metric metric-record"><dt>Sedang merekam</dt><dd id="metric-recording">–</dd></div>
-        <div class="metric metric-live"><dt>Live ON</dt><dd id="metric-live">–</dd></div>
-        <div class="metric metric-offline"><dt>Offline</dt><dd id="metric-offline">–</dd></div>
-      </dl>
+      <div class="overview" role="group" aria-label="Ringkasan kamera">
+        <button type="button" class="metric" data-camera-filter="all" aria-controls="cameras" aria-pressed="true">
+          <span class="metric-label">Total kamera</span><span class="metric-value">–</span>
+        </button>
+        <button type="button" class="metric metric-record" data-camera-filter="recording" aria-controls="cameras" aria-pressed="false">
+          <span class="metric-label">Sedang merekam</span><span class="metric-value">–</span>
+        </button>
+        <button type="button" class="metric metric-live" data-camera-filter="live" aria-controls="cameras" aria-pressed="false">
+          <span class="metric-label">Live ON</span><span class="metric-value">–</span>
+        </button>
+        <button type="button" class="metric metric-detection" data-camera-filter="detections" aria-controls="cameras" aria-pressed="false">
+          <span class="metric-label">Deteksi</span><span class="metric-value">–</span>
+        </button>
+        <button type="button" class="metric metric-offline" data-camera-filter="offline" aria-controls="cameras" aria-pressed="false">
+          <span class="metric-label">Offline</span><span class="metric-value">–</span>
+        </button>
+      </div>
       <section class="camera-panel panel" aria-labelledby="cameras-heading">
         <div class="camera-panel-heading">
           <h2 id="cameras-heading">Daftar kamera</h2>
@@ -53,6 +65,7 @@
           </div>
         </div>
         <p id="discovery-status" role="status" hidden></p>
+        <p id="camera-filter-empty" role="status" hidden>Tidak ada kamera yang cocok dengan filter.</p>
         <div id="cameras" class="grid"></div>
       </section>
     </div>
@@ -275,7 +288,10 @@
         </dl>
         <div class="camera-actions card-footer">
           <button type="button" data-action="restart">Ulang rekam</button>
-          <button type="button" data-action="edit" aria-haspopup="dialog" aria-controls="camera-editor" hidden>Edit</button>
+          <span class="camera-edit-actions">
+            <button type="button" data-action="edit" aria-haspopup="dialog" aria-controls="camera-editor" hidden>Edit</button>
+            <button type="button" data-action="view" aria-haspopup="dialog" aria-controls="live-player">View</button>
+          </span>
           <button type="button" data-action="delete" hidden>Hapus</button>
         </div>
       </article>
@@ -469,8 +485,12 @@
         <form method="dialog"><button autofocus>Tutup</button></form>
       </header>
       <video id="playback-video" controls playsinline preload="metadata"></video>
+      <p id="playback-video-status" role="status" hidden></p>
       <div class="playback-actions">
-        <p id="playback-video-status" role="status" hidden></p>
+        <div class="playback-video-steps">
+          <button type="button" id="playback-video-prev" disabled>Sebelumnya</button>
+          <button type="button" id="playback-video-next" disabled>Berikutnya</button>
+        </div>
         <a id="playback-download" class="playback-download" download>Download</a>
       </div>
     </dialog>
@@ -548,6 +568,16 @@
 
     const notice = document.querySelector('#notice');
     const grid = document.querySelector('#cameras');
+    const cameraMetrics = [...document.querySelectorAll('[data-camera-filter]')];
+    const cameraFilterEmpty = document.querySelector('#camera-filter-empty');
+    const cameraMatches = {
+      all: () => true,
+      recording: camera => camera.status === 'Merekam',
+      live: camera => camera.live_enabled,
+      detections: camera => camera.detection_enabled,
+      offline: camera => camera.offline
+    };
+    let cameraStatusFilter = 'all';
     const cards = new Map();
     const cameraNames = new Intl.Collator(uiLanguage, {numeric: true, sensitivity: 'base'});
     const changedDetection = new Map();
@@ -776,10 +806,24 @@
 
     function filterCameraCards() {
       const selected = groupPicker.value;
-      for (const camera of cameraList || []) {
-        const card = cards.get(camera.id);
-        if (card) card.hidden = selected !== 'all' && camera.group !== selected;
+      const cameras = cameraList || [];
+      const inGroup = cameras.filter(camera => selected === 'all' || camera.group === selected);
+      const visible = new Set(inGroup.filter(cameraMatches[cameraStatusFilter]).map(camera => camera.id));
+      for (const [id, card] of cards) card.hidden = !visible.has(id);
+      cameraFilterEmpty.hidden = !cameras.length || visible.size > 0;
+      for (const metric of cameraMetrics) {
+        const filter = metric.dataset.cameraFilter;
+        metric.querySelector('.metric-value').textContent = inGroup.filter(cameraMatches[filter]).length;
+        metric.setAttribute('aria-pressed', String(filter === cameraStatusFilter));
       }
+    }
+
+    for (const metric of cameraMetrics) {
+      metric.addEventListener('click', () => {
+        const filter = metric.dataset.cameraFilter;
+        cameraStatusFilter = filter === cameraStatusFilter ? 'all' : filter;
+        filterCameraCards();
+      });
     }
 
     function setCameraForm(camera) {
@@ -1013,13 +1057,6 @@
       diskDialog.showModal();
     }
 
-    function renderOverview(cameras) {
-      document.querySelector('#metric-cameras').textContent = cameras.length;
-      document.querySelector('#metric-recording').textContent = cameras.filter(camera => camera.status === 'Merekam').length;
-      document.querySelector('#metric-live').textContent = cameras.filter(camera => camera.live_enabled).length;
-      document.querySelector('#metric-offline').textContent = cameras.filter(camera => camera.offline).length;
-    }
-
     function setConnection(state, label) {
       if (connectionStatus.dataset.state === state) return;
       connectionStatus.dataset.state = state;
@@ -1041,6 +1078,7 @@
       camera.detection_enabled = detail.enabled;
       if (loading) changedDetection.set(detail.id, detail.enabled);
       if (icon) renderDetectionIcon(icon, camera);
+      filterCameraCards();
     });
 
     function renderCamera(camera) {
@@ -1059,6 +1097,8 @@
             deleteDialog.showModal();
           } else if (action === 'edit') {
             openCameraEditor(current.id);
+          } else if (action === 'view') {
+            document.dispatchEvent(new CustomEvent('live-preview-request', {detail: current}));
           } else if (action === 'ai') {
             document.dispatchEvent(new CustomEvent('ai-camera-request', {detail: current}));
           } else if (action === 'share') {
@@ -1112,6 +1152,13 @@
           continue;
         }
         const action = button.dataset.action;
+        if (action === 'view') {
+          const label = tr('Buka pemutar Live') + ' · ' + camera.label;
+          button.setAttribute('aria-label', label);
+          button.title = camera.live_enabled ? label : 'Live OFF';
+          button.disabled = !camera.live_enabled;
+          continue;
+        }
         if (action === 'ai' || action === 'share') {
           if (action === 'ai') renderDetectionIcon(button, camera);
           button.disabled = false;
@@ -1166,7 +1213,6 @@
         const discoveryStatus = document.querySelector('#discovery-status');
         discoveryStatus.textContent = tr(data.discovery_error) || '';
         discoveryStatus.hidden = !data.discovery_error;
-        renderOverview(cameraList);
         if (activeAccount.superadmin) renderStorage(data.disks);
         defaultStorage = data.default_storage;
         const options = JSON.stringify(data.disks.map(disk => [disk.name, !disk.total]));

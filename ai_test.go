@@ -186,6 +186,36 @@ func TestAISystemSwitchPreservesCameraConfiguration(t *testing.T) {
 	}
 }
 
+func TestCameraStatusReportsConfiguredDetectionOutsideSchedule(t *testing.T) {
+	rec, err := newRecorder([]byte(`{"cameras":[
+		{"id":"scheduled","url":"rtsp://192.0.2.1/camera"},
+		{"id":"disabled","url":"rtsp://192.0.2.2/camera"}
+	]}`), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	day := (time.Now().In(rec.tz).Weekday() + 3) % 7
+	app := &application{rec: rec, ai: &aiManager{cameras: map[string]aiCameraSettings{
+		"scheduled": {Enabled: true, Schedule: weeklySchedule{
+			Enabled: true, Windows: []weeklyWindow{{Day: &day, From: "00:00", To: "00:00"}},
+		}},
+	}}}
+	response := httptest.NewRecorder()
+	app.status(response, "token", userAccess{Superadmin: true})
+	var result struct{ Cameras []cameraStatus }
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Cameras) != 2 {
+		t.Fatalf("expected two cameras, got %d", len(result.Cameras))
+	}
+	for _, camera := range result.Cameras {
+		if camera.DetectionEnabled != (camera.ID == "scheduled") {
+			t.Errorf("%s: detection enabled = %t", camera.ID, camera.DetectionEnabled)
+		}
+	}
+}
+
 func TestAIScheduleHonorsDailyHoursAndOvernight(t *testing.T) {
 	zone, err := time.LoadLocation("Asia/Jakarta")
 	if err != nil {

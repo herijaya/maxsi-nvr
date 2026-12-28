@@ -136,13 +136,15 @@ p, dt { color: var(--muted); }
 .workspace { width: 100%; max-width: 1660px; min-width: 0; margin-inline: auto; padding: 34px clamp(18px, 3vw, 44px) 44px; }
 .section-heading { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
 #connection-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
-.metric { padding: 15px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
-.metric dt { font-size: .81rem; }
-.metric dd { margin-top: 6px; font-size: clamp(1.45rem, 3vw, 2.15rem); font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
-.metric-record dd { color: var(--mint); }
-.metric-live dd { color: var(--blue); }
-.metric-offline dd { color: var(--danger); }
+.overview { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
+.overview .metric { padding: 15px 18px; border-radius: var(--radius); background: var(--panel); text-align: start; }
+.overview .metric:hover, .overview .metric[aria-pressed="true"] { border-color: #438b79; background: #172c34; }
+.metric-label { display: block; color: var(--muted); font-size: .81rem; }
+.metric-value { display: block; margin-top: 6px; font-size: clamp(1.45rem, 3vw, 2.15rem); font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.metric-record .metric-value { color: var(--mint); }
+.metric-live .metric-value { color: var(--blue); }
+.metric-detection .metric-value { color: #c6adff; }
+.metric-offline .metric-value { color: var(--danger); }
 
 .panel { min-width: 0; padding: clamp(13px, 1.8vw, 22px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .camera-panel-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
@@ -173,7 +175,11 @@ progress::-moz-progress-bar { background: var(--mint); border-radius: 100px; }
 .disk-row[data-pressure="true"] progress::-moz-progress-bar { background: var(--amber); }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+@media (min-width: 1280px) {
+  #cameras { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .grid[data-empty="true"], #live-empty { padding: 24px 12px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; color: var(--muted); }
+#camera-filter-empty { padding-block: 16px; color: var(--muted); text-align: center; }
 .camera-card { overflow: hidden; min-width: 0; background: var(--rail); border: 1px solid var(--line); border-radius: 12px; }
 .camera-card { display: flex; flex-direction: column; background: linear-gradient(155deg, #162232 0, var(--rail) 55%); }
 .camera-card-heading { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 12px 14px 9px; }
@@ -220,6 +226,7 @@ progress::-moz-progress-bar { background: var(--mint); border-radius: 100px; }
 .camera-data dd { color: var(--text); overflow-wrap: anywhere; }
 .camera-data .recording-path, .camera-data .last { font-family: ui-monospace, monospace; font-size: .71rem; }
 .card-footer { padding: 7px 12px; margin-top: auto; border-top: 1px solid var(--line); }
+.camera-edit-actions { display: flex; gap: inherit; }
 .card-footer button { border-color: transparent; background: transparent; }
 .card-footer button[data-action="delete"] { margin-inline-start: auto; }
 button, input, select, summary { font: inherit; }
@@ -330,8 +337,9 @@ dialog :is(p, select, .camera-actions) { margin-top: 10px; }
 #playback-dialog { width: min(960px, calc(100vw - 28px)); }
 #playback-dialog h2 { min-width: 0; overflow-wrap: anywhere; }
 #playback-video { display: block; width: 100%; max-height: 69vh; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; }
-.playback-actions { justify-content: flex-end; margin-top: 12px; }
-.playback-actions p { margin-inline-end: auto; }
+.playback-actions { justify-content: space-between; margin-top: 12px; }
+.playback-video-steps { display: flex; flex-wrap: wrap; gap: 8px; }
+#playback-video-status { margin-top: 12px; }
 .playback-download, .settings-download { padding: 7px 12px; border: 1px solid #286452; border-radius: 8px; color: var(--mint); background: #173732; text-decoration: none; }
 .settings-download { display: inline-flex; align-items: center; min-height: 40px; }
 .settings-download:hover { border-color: var(--mint); }
@@ -642,8 +650,8 @@ dialog :is(p, select, .camera-actions) { margin-top: 10px; }
 @media (max-width: 520px) {
   .workspace { padding-inline: 12px; }
   .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 13px; }
-  .metric { padding: 10px 8px; }
-  .metric dt { font-size: .68rem; }
+  .overview .metric { padding: 10px 8px; }
+  .metric-label { font-size: .68rem; }
   .camera-panel-heading { align-items: stretch; flex-direction: column; gap: 8px; }
   .camera-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .camera-filter { padding-inline: 4px; }

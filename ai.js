@@ -242,11 +242,6 @@
       systemRevision++;
       config.settings.paused = !result.enabled;
       await loadConfig(false).catch(() => {});
-      for (const camera of config.cameras) {
-        document.dispatchEvent(new CustomEvent('ai-camera-saved', {
-          detail: {id: camera.id, enabled: result.enabled && camera.active}
-        }));
-      }
     } catch (error) {
       notify(error.message, true, systemError);
     } finally {
@@ -277,12 +272,12 @@
     const classes = [...cameraForm.querySelectorAll('input[name=object]:checked')].map(item => Number(item.value));
     if (enabled && !classes.length) throw new Error(tr('Pilih minimal satu objek'));
     const id = cameraID;
-    const result = await patch('/api/ai/cameras/' + encodeURIComponent(id), {
+    await patch('/api/ai/cameras/' + encodeURIComponent(id), {
       enabled, storage_mode: fields.storage_mode.value,
       disk: fields.disk.value, folder: fields.folder.value.trim(),
       days: Number(fields.days.value), classes, schedule: schedule.read()
     });
-    document.dispatchEvent(new CustomEvent('ai-camera-saved', {detail: {id, enabled: result.active}}));
+    document.dispatchEvent(new CustomEvent('ai-camera-saved', {detail: {id, enabled}}));
   });
   openButton.addEventListener('click', () => openCamera(cameraSelect.value, cameraSelect.selectedOptions[0]?.text));
   document.addEventListener('ai-camera-request', ({detail: camera}) => openCamera(camera.id, camera.label));
