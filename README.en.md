@@ -9,9 +9,9 @@ MAXsi NVR is a self-hosted network video recorder for IP cameras. It records RTS
 - **Playback** lets you browse recordings by disk, camera, and date, and download the original files.
 - **Home Assistant** displays live streams and a [detection history gallery](#add-a-detection-gallery) on the dashboard. Both use the same integration key.
 
-![MAXsi NVR dashboard with the camera list, Live and Record status, and navigation](docs/screenshots/dashboard.en.png)
+![MAXsi NVR dashboard with camera status filters, an AI detection summary, and a four-column camera list](docs/screenshots/dashboard.en.png)
 
-*Dashboard screenshot with sample data.*
+*Latest dashboard preview with sample data.*
 
 ## Install MAXsi NVR
 

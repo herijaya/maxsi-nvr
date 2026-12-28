@@ -9,9 +9,9 @@ MAXsi NVR merekam kamera IP melalui RTSP dan menyediakan dashboard untuk memanta
 - **Playback** menelusuri rekaman berdasarkan disk, kamera, dan tanggal, serta menyediakan unduhan file asli.
 - **Home Assistant** menampilkan siaran kamera dan [galeri riwayat deteksi](#tambah-galeri-deteksi) di dashboard. Keduanya memakai satu kunci integrasi.
 
-![Dashboard MAXsi NVR dengan daftar kamera, status Live dan Rekam, serta menu navigasi](docs/screenshots/dashboard.png)
+![Dashboard MAXsi NVR dengan filter status kamera, ringkasan deteksi AI, dan daftar kamera empat kolom](docs/screenshots/dashboard.png)
 
-*Tangkapan layar dashboard dengan data contoh.*
+*Pratinjau dashboard terbaru dengan data contoh.*
 
 ## Instalasi MAXsi NVR
 
