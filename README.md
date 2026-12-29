@@ -44,7 +44,7 @@ Unduh versi bernomor, ZIP integrasi Home Assistant, dan checksum di [GitHub Rele
 ```yaml
 services:
   cctv:
-    image: ghcr.io/herijaya/maxsi-nvr:v0.2.12
+    image: ghcr.io/herijaya/maxsi-nvr:v0.2.13
 ```
 
 Jalankan Compose tanpa membangun image secara lokal.
@@ -142,7 +142,7 @@ stream: garasi_live
 mode: webrtc,mse
 ```
 
-Daftar alias tersedia di **Pengaturan → Home Assistant → Nama stream untuk kartu**. Kartu mencoba WebRTC dan MSE. Stream Live dapat beralih ke pratinjau JPEG jika kedua mode video tidak dapat diputar. Untuk WebRTC dari perangkat lain, alamat yang diiklankan oleh MAXsi NVR harus dapat dijangkau browser pada port UDP WebRTC. Kartu tersedia untuk pengguna yang sudah masuk ke Home Assistant. Opsi visibilitas dashboard mengatur tampilan kartu dan tab. Jika resource dashboard dikelola lewat YAML, tambahkan `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.12` sebagai resource bertipe `module`.
+Daftar alias tersedia di **Pengaturan → Home Assistant → Nama stream untuk kartu**. Mode otomatis mencoba MSE melalui proxy Home Assistant terlebih dahulu, lalu WebRTC bila diperlukan. Stream Live dapat beralih ke pratinjau JPEG jika kedua mode video tidak dapat diputar. Untuk WebRTC dari perangkat lain, alamat yang diiklankan oleh MAXsi NVR harus dapat dijangkau browser pada port UDP WebRTC. Kartu tersedia untuk pengguna yang sudah masuk ke Home Assistant. Opsi visibilitas dashboard mengatur tampilan kartu dan tab. Jika resource dashboard dikelola lewat YAML, tambahkan `/maxsi_nvr/maxsi-nvr-card.js?v=0.2.13` sebagai resource bertipe `module`.
 
 ### Tambahkan kartu Live Grid
 

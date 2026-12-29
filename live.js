@@ -181,6 +181,7 @@
 
   function pausePlayback(tile, retry) {
     stopPlayback(tile);
+    const offline = Boolean(retry);
     if (!retry) {
       const failures = tile.failures || 0;
       tile.failures = failures + 1;
@@ -189,7 +190,11 @@
     tile.stopped = retry.stopped;
     tile.retry.hidden = !tile.stopped;
     tile.retryAt = tile.stopped ? 0 : Date.now() + retry.retry_in * 1000;
-    showPlaceholder(tile, tr(tile.stopped ? 'Kamera offline. Percobaan otomatis dihentikan.' : 'Kamera offline. Mencoba lagi nanti.'));
+    if (offline) {
+      showPlaceholder(tile, tr(tile.stopped ? 'Kamera offline. Percobaan otomatis dihentikan.' : 'Kamera offline. Mencoba lagi nanti.'));
+    } else {
+      showPlaceholder(tile, tr(tile.stopped ? 'Siaran tidak tersedia.' : 'Siaran tidak tersedia. Mencoba lagi nanti.'));
+    }
     schedulePlayback(tile);
   }
 
@@ -273,7 +278,7 @@
     showPlaceholder(tile, tr('Menunggu video…'));
     tile.video.hidden = false;
     tile.stopVideo = playLiveStream(tile.video, tile.message, {
-      id: tile.id, token,
+      id: tile.id, token, progressive: true,
       onMode: mode => showProtocol(tile, mode === 'webrtc' ? mode : 'MSE', !tile.focused),
       onPlaying: () => {
         tile.failures = 0;

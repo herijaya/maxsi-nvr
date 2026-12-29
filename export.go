@@ -21,7 +21,7 @@ func exportPublic(output string) error {
 		"weekly_schedule.go", "weekly-schedule.js",
 		"telegram.go", "telegram_test.go", "home_assistant.go",
 		"compose.ai-intel.yaml", "compose.ai-nvidia.yaml",
-		"web_streams.go", "web_streams_test.go", "web_rtc.go", "watch.html",
+		"web_streams.go", "web_streams_test.go", "web_fmp4.go", "web_fmp4_test.go", "web_rtc.go", "watch.html",
 		"home-assistant-addon/.gitignore", "home-assistant-addon/repository.yaml",
 		"home-assistant-addon/maxsi_nvr/watch.js", "home-assistant-addon/maxsi_nvr/main.go",
 		"home-assistant-addon/maxsi_nvr/Dockerfile",

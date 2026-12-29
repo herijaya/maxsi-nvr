@@ -21,7 +21,7 @@ DETECTION_FILTERS = ("camera", "class", "from", "until", "before", "before_id")
 PLAYLIST_QUERY = re.compile(rb'(init\.mp4|seg-[0-9]+\.m4s)\?[^"\r\n]*')
 PRIVATE_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 CARD_URL = f"{ASSETS_URL}/maxsi-nvr-card.js"
-CARD_RESOURCE = f"{CARD_URL}?v=0.2.12"
+CARD_RESOURCE = f"{CARD_URL}?v=0.2.13"
 
 
 async def async_setup(hass, _config):
@@ -163,7 +163,7 @@ class MaxsiMediaView(HomeAssistantView):
         self.hass = hass
 
     async def get(self, request, name, resource):
-        """Fetch an MSE playlist or fragment."""
+        """Fetch progressive MP4, an MSE fragment, or a JPEG preview."""
         return await self._serve(request, name, resource)
 
     async def post(self, request, name, resource):
@@ -188,7 +188,7 @@ class MaxsiMediaView(HomeAssistantView):
             body = bytes(offer)
             headers = {"Content-Type": "application/sdp"}
         elif request.method == "GET" and (
-            resource in ("index.m3u8", "init.mp4", "frame.jpg") or SEGMENT.fullmatch(resource)
+            resource in ("live.mp4", "index.m3u8", "init.mp4", "frame.jpg") or SEGMENT.fullmatch(resource)
         ):
             body = None
             headers = {}
@@ -211,7 +211,11 @@ class MaxsiMediaView(HomeAssistantView):
                 data=body,
                 headers=headers,
                 allow_redirects=False,
-                timeout=ClientTimeout(total=20),
+                timeout=(
+                    ClientTimeout(total=None, sock_connect=5, sock_read=20)
+                    if resource == "live.mp4"
+                    else ClientTimeout(total=20)
+                ),
             )
         except (ClientError, TimeoutError, ValueError):
             return failure(502, "Could not connect to the MAXsi NVR relay.")
@@ -222,6 +226,10 @@ class MaxsiMediaView(HomeAssistantView):
             if upstream.status >= 400:
                 return await self._upstream_error(upstream)
             response_headers = PRIVATE_HEADERS | {"Content-Type": upstream.content_type}
+            if resource == "live.mp4":
+                if upstream.content_type != "video/mp4":
+                    return failure(502, "MAXsi NVR returned an unexpected live media type.")
+                response_headers["X-Accel-Buffering"] = "no"
             if resource == "whep" and upstream.headers.get("X-Maxsi-Audio") == "mse":
                 response_headers["X-Maxsi-Audio"] = "mse"
             if resource in ("index.m3u8", "whep"):

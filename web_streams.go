@@ -56,6 +56,7 @@ type webStreams struct {
 	rtc           *webRTCServer
 	mu            sync.Mutex
 	hls           map[string]*hlsOutput
+	mp4           map[string]*liveMP4
 	keys          map[string]webShareGrant
 	homeAssistant homeAssistantSettings
 	haGrant       webShareGrant
@@ -68,7 +69,7 @@ type webShareGrant struct {
 }
 
 func newWebStreams(ctx context.Context, rtc *webRTCServer, store *cameraStore) (*webStreams, error) {
-	streams := &webStreams{ctx: ctx, rtc: rtc, hls: make(map[string]*hlsOutput), keys: make(map[string]webShareGrant)}
+	streams := &webStreams{ctx: ctx, rtc: rtc, hls: make(map[string]*hlsOutput), mp4: make(map[string]*liveMP4), keys: make(map[string]webShareGrant)}
 	cfg, err := store.loadHomeAssistant(ctx)
 	if err != nil {
 		return nil, err
@@ -185,6 +186,11 @@ func (s *webStreams) expireHLS() {
 					output.cancel()
 				}
 			}
+			for _, output := range s.mp4 {
+				if output.viewers == 0 && now.Sub(output.touched) >= 25*time.Second {
+					output.cancel()
+				}
+			}
 			s.mu.Unlock()
 		case <-s.ctx.Done():
 			return
@@ -224,15 +230,7 @@ func (s *webStreams) hlsOutput(relay *streamRelay, id, source string, playlist b
 		if err != nil || ctx.Err() != nil {
 			return
 		}
-		args := []string{"-i", source, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy"}
-		if copyAudio {
-			args = append(args, "-c:a", "copy")
-		} else {
-			args = append(args, "-c:a", "aac", "-ac", "2", "-ar", "48000")
-		}
-		if hevc {
-			args = append(args, "-tag:v", "hvc1")
-		}
+		args := append([]string{"-i", source}, webMP4Tracks(hevc, copyAudio)...)
 		args = append(args, "-f", "hls", "-hls_segment_type", "fmp4", "-hls_time", "2", "-hls_list_size", "5",
 			"-hls_flags", "delete_segments+omit_endlist+independent_segments+temp_file",
 			"-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", filepath.Join(dir, "seg-%d.m4s"),
@@ -249,6 +247,9 @@ func (s *webStreams) stop(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if output := s.hls[id]; output != nil {
+		output.cancel()
+	}
+	if output := s.mp4[id]; output != nil {
 		output.cancel()
 	}
 }
@@ -305,11 +306,11 @@ func (a *application) handleWebStream(w http.ResponseWriter, r *http.Request, se
 		ctx = integration
 		authorize = func() bool { return integration.Err() == nil }
 	} else if kind == "stream" && selected == "live" && !query.Has("key") && sessionID != "" {
-		if mode == "whep" && r.Method == http.MethodPost {
-			if current.token == "" || !sessionTokenMatches(r, current) {
-				sendJSON(w, 403, map[string]string{"error": "Muat ulang dashboard lalu coba lagi"})
-				return true
-			}
+		if mode == "whep" && r.Method == http.MethodPost && (current.token == "" || !sessionTokenMatches(r, current)) {
+			sendJSON(w, 403, map[string]string{"error": "Muat ulang dashboard lalu coba lagi"})
+			return true
+		}
+		if mode == "whep" || mode == "live.mp4" {
 			authorize = func() bool {
 				idNow, sessionNow := a.session(r)
 				if idNow != sessionID {
@@ -360,6 +361,8 @@ func (a *application) handleWebStream(w http.ResponseWriter, r *http.Request, se
 		a.serveEmbeddedJPEG(w, id, source)
 	case kind == "stream" && mode == "whep" && r.Method == http.MethodPost:
 		a.web.rtc.offer(ctx, w, r, source, authorize)
+	case kind == "stream" && !embedded && mode == "live.mp4" && r.Method == http.MethodGet:
+		a.web.serveLiveMP4(ctx, w, r, a.rec.relay, route, source, authorize)
 	case kind == "stream" && (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
 		(mode == "index.m3u8" || mode == "init.mp4" || hlsSegmentName.MatchString(mode)):
 		a.web.serveHLS(ctx, w, r, a.rec.relay, route, source, mode, streamQuery)

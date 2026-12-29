@@ -91,6 +91,9 @@ func TestHomeAssistantKeyResolvesNamedStreamsAndRevokesAccess(t *testing.T) {
 		_ = file.Close()
 	}
 	call("GET", haStreamPath+"/home_garasi_live/index.m3u8", "", "", data.Key, 409)
+	call("GET", haStreamPath+"/home_garasi_live/live.mp4", "", "", "", 401)
+	call("GET", haStreamPath+"/home_garasi_live/live.mp4", "", "", data.Key, 409)
+	call("GET", haStreamPath+"/front_record/live.mp4", "", "", data.Key, 409)
 	call("GET", haStreamPath+"/front_record/index.m3u8", "", "", data.Key, 409)
 	call("GET", haStreamPath+"/home_garasi_live/watch.js", "", "", data.Key, 404)
 	old := data.Key

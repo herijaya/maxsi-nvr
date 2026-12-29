@@ -1,4 +1,4 @@
-import { playLiveStream } from "./player.js?v=0.2.2";
+import { playLiveStream } from "./player.js?v=0.2.13";
 import "./detections.js?v=0.2.12";
 import "./live-grid.js?v=0.2.12";
 
@@ -189,6 +189,8 @@ class MaxsiNvrCard extends HTMLElement {
     this._stop = playLiveStream(this._video, this._status, {
       id: this._stream,
       mode: this._mode,
+      progressive: true,
+      mseFirst: true,
       mseTimeout: 18000,
       fetchStream,
       onMode: mode => { protocol = mode; },

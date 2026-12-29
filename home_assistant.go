@@ -188,7 +188,7 @@ func (a *application) handleHomeAssistantRelay(w http.ResponseWriter, r *http.Re
 	}
 	name, resource, split := strings.Cut(rest, "/")
 	if split && ((r.Method == http.MethodPost && resource == "whep") ||
-		(r.Method == http.MethodGet && (resource == "index.m3u8" || resource == "init.mp4" || resource == "frame.jpg" || hlsSegmentName.MatchString(resource)))) {
+		(r.Method == http.MethodGet && (resource == "live.mp4" || resource == "index.m3u8" || resource == "init.mp4" || resource == "frame.jpg" || hlsSegmentName.MatchString(resource)))) {
 		for _, c := range a.rec.homeAssistantCameras() {
 			source := ""
 			switch name {

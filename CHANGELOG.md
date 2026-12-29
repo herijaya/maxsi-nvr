@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.13
+
+- Start live MSE playback with short MP4 fragments, avoiding the wait for a complete HLS segment.
+- Use this faster playback path in the Home Assistant camera card and Live Grid, including named Live and Record streams.
+- Show a JPEG preview sooner when the browser cannot play an H.265 Live stream, and distinguish player failures from camera connectivity failures.
+
 ## 0.2.12
 
 First tagged release of MAXsi NVR for self-hosted IP camera monitoring.

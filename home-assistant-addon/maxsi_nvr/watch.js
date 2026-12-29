@@ -114,6 +114,74 @@ const playLiveStream = (() => {
     }
   }
 
+  function sourceBuffer(media, init) {
+    const codec = codecFromInit(init);
+    if (!codec) throw new Error(tr('Metadata codec video tidak lengkap.'));
+    const audio = new TextDecoder('latin1').decode(init).includes('mp4a') ? ',mp4a.40.2' : '';
+    const mime = 'video/mp4; codecs="' + codec + audio + '"';
+    if (!MediaSource.isTypeSupported(mime)) {
+      throw Object.assign(new Error(tr('Browser tidak mendukung codec untuk MSE.') + ' (' + codec + audio + ')'), {
+        unsupportedMSE: true,
+        hevc: /^(hvc1|hev1)\./.test(codec)
+      });
+    }
+    return media.addSourceBuffer(mime);
+  }
+
+  async function progressiveMediaSource(video, checked, signal) {
+    if (!window.MediaSource) throw new Error(tr('MSE tidak tersedia di browser ini.'));
+    const media = new MediaSource();
+    const objectURL = URL.createObjectURL(media);
+    video.src = objectURL;
+    let reader;
+    try {
+      await waitForEvent(media, 'sourceopen', signal);
+      reader = (await checked('live.mp4')).body.getReader();
+      let init = new Uint8Array();
+      let buffer;
+      let started = false;
+      while (!signal.aborted) {
+        const {value, done} = await reader.read();
+        if (done) throw new Error(tr('Siaran terputus.'));
+        let data = value;
+        if (!buffer) {
+          const joined = new Uint8Array(init.length + value.length);
+          joined.set(init);
+          joined.set(value, init.length);
+          init = joined;
+          const boxes = new DataView(init.buffer);
+          for (let offset = 0; offset + 8 <= init.length;) {
+            const size = boxes.getUint32(offset);
+            if (size < 8 || size > 1_048_576) throw new Error(tr('Metadata codec video tidak lengkap.'));
+            if (offset + size > init.length) break;
+            offset += size;
+            if (boxes.getUint32(offset - size + 4) !== 0x6d6f6f76) continue; // moov
+            buffer = sourceBuffer(media, init.buffer.slice(0, offset));
+            data = init;
+            init = null;
+            break;
+          }
+          if (!buffer) continue;
+        }
+        await update(buffer, () => buffer.appendBuffer(data), signal);
+        if (!buffer.buffered.length) continue;
+        const start = buffer.buffered.start(0);
+        const end = buffer.buffered.end(buffer.buffered.length - 1);
+        if (!started) {
+          video.currentTime = start;
+          video.play().catch(() => {});
+          started = true;
+        }
+        if (end - video.currentTime > 6) video.currentTime = Math.max(start, end - 1);
+        if (end - start > 40) await update(buffer, () => buffer.remove(start, end - 25), signal);
+      }
+      signal.throwIfAborted();
+    } finally {
+      reader?.cancel().catch(() => {});
+      URL.revokeObjectURL(objectURL);
+    }
+  }
+
   async function mediaSource(video, checked, signal) {
     if (!window.MediaSource) throw new Error(tr('MSE tidak tersedia di browser ini.'));
     const media = new MediaSource();
@@ -136,14 +204,10 @@ const playLiveStream = (() => {
             const initPath = lines.find(line => line.startsWith('#EXT-X-MAP:'))?.match(/URI="([^"]+)"/)?.[1];
             if (!initPath) throw new Error(tr('Segmen awal MSE tidak tersedia.'));
             const init = await (await checked(initPath)).arrayBuffer();
-            const codec = codecFromInit(init);
-            const tags = new TextDecoder('latin1').decode(init);
-            const audioCodec = tags.includes('mp4a') ? ',mp4a.40.2' : '';
-            const mime = 'video/mp4; codecs="' + codec + audioCodec + '"';
-            if (!codec) throw new Error(tr('Metadata codec video tidak lengkap.'));
-            if (!MediaSource.isTypeSupported(mime)) throw new Error(tr('Browser tidak mendukung codec untuk MSE.') + ' (' + codec + audioCodec + ')');
-            buffer = media.addSourceBuffer(mime);
+            buffer = sourceBuffer(media, init);
             await update(buffer, () => buffer.appendBuffer(init), signal);
+            // The playlist contains independent segments. Join at its live edge.
+            sequence = first + Math.max(0, segments.length - 1) - 1;
           }
           for (const [index, segment] of segments.entries()) {
             if (first + index <= sequence) continue;
@@ -154,9 +218,8 @@ const playLiveStream = (() => {
                 video.currentTime > buffer.buffered.end(buffer.buffered.length - 1))) {
               video.currentTime = buffer.buffered.start(buffer.buffered.length - 1);
             }
+            if (!started) video.play().catch(() => {});
           }
-          // Retry autoplay until playback starts, then let the browser's Pause control work.
-          if (video.readyState > 0 && !started) video.play().catch(() => {});
           if (buffer.buffered.length) {
             const start = buffer.buffered.start(0);
             const end = buffer.buffered.end(buffer.buffered.length - 1);
@@ -173,15 +236,20 @@ const playLiveStream = (() => {
     }
   }
 
-  return function play(video, status, {id, query = '', mode = 'auto', token = '', audio = true, mseTimeout, fetchStream, onMode, onPlaying, onFailure}) {
+  return function play(video, status, {id, query = '', mode = 'auto', token = '', audio = true, progressive = false, mseFirst = false, mseTimeout = mode === 'auto' ? 15000 : 0, fetchStream, onMode, onPlaying, onFailure}) {
     const root = new AbortController();
     const show = message => { status.textContent = message; };
+    const host = location.hostname;
+    const local = host === 'localhost' || host === '[::1]' || host.endsWith('.local') ||
+      /^(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)\d+(?:\.\d+)+$/.test(host);
+    const canFallback = error => !root.signal.aborted && !error.liveRetry && ![401, 403, 404, 409].includes(error.status);
     async function attempt(selected, preferAudio = false) {
       const attempt = new AbortController();
       const signal = AbortSignal.any([root.signal, attempt.signal]);
       onMode?.(selected);
-      const startupTimer = selected === 'mse' && mseTimeout ?
-        setTimeout(() => attempt.abort(new Error(tr('Siaran terputus.'))), mseTimeout) : null;
+      const startupTimeout = selected === 'mse' ? mseTimeout : mode === 'auto' ? 6500 : 0;
+      const startupTimer = startupTimeout ?
+        setTimeout(() => attempt.abort(new Error(tr('Siaran terputus.'))), startupTimeout) : null;
       video.addEventListener('playing', () => {
         clearTimeout(startupTimer);
         show('');
@@ -208,9 +276,18 @@ const playLiveStream = (() => {
           await webRTC(video, checked, signal, audio, preferAudio);
         } else {
           video.addEventListener('error', () => attempt.abort(new Error(tr('Browser tidak mendukung codec stream ini.'))), {signal});
+          if (progressive) {
+            try {
+              await progressiveMediaSource(video, checked, signal);
+              return;
+            } catch (error) {
+              if (signal.aborted || error.liveRetry || error.unsupportedMSE || [401, 403, 409].includes(error.status)) throw error;
+              reset();
+            }
+          }
           await mediaSource(video, checked, signal);
-          signal.throwIfAborted();
         }
+        signal.throwIfAborted();
       } finally {
         clearTimeout(startupTimer);
         attempt.abort();
@@ -225,17 +302,23 @@ const playLiveStream = (() => {
     show(tr('Menghubungkan…'));
     (async () => {
       if (mode !== 'auto') return attempt(mode);
+      const first = local && !mseFirst ? 'webrtc' : 'mse';
       try {
-        await attempt('webrtc', audio);
+        await attempt(first, first === 'webrtc' && audio);
       } catch (error) {
-        if (root.signal.aborted || error.liveRetry || [401, 403, 404, 409].includes(error.status)) throw error;
+        // This relay offers H.264 over WebRTC. For an unsupported HEVC Live
+        // stream, let the dashboard fall back directly to its JPEG preview.
+        if (!canFallback(error) || (progressive && error.hevc)) throw error;
         reset();
+        if (first === 'mse') {
+          show(tr('MSE tidak tersedia. Mencoba WebRTC…'));
+          return attempt('webrtc');
+        }
         show(tr(error.audioFallback ? 'Memuat audio melalui MSE…' : 'WebRTC tidak tersedia. Mencoba MSE…'));
         try {
           await attempt('mse');
         } catch (fallbackError) {
-          if (!error.audioFallback || root.signal.aborted || fallbackError.liveRetry ||
-              [401, 403, 404, 409].includes(fallbackError.status)) throw fallbackError;
+          if (!error.audioFallback || !canFallback(fallbackError) || (progressive && fallbackError.hevc)) throw fallbackError;
           reset();
           await attempt('webrtc');
         }
